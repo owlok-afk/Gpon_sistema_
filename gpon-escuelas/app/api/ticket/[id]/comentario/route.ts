@@ -22,14 +22,33 @@ export async function POST(
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
     }
 
-    const { data: perfil } = await supabase
+    const { data: perfil } = await supabaseAdmin
       .from('profiles')
-      .select('role, activo')
+      .select('role, activo, full_name, email')
       .eq('id', user.id)
       .single()
 
     if (!perfil || perfil.activo === false) {
       return NextResponse.json({ error: 'Cuenta desactivada o perfil no encontrado' }, { status: 403 })
+    }
+
+    if (perfil.role === 'tecnico') {
+      const { data: tckTec } = await supabaseAdmin
+        .from('tickets')
+        .select('cuadrilla, creado_por')
+        .eq('id', ticketId)
+        .maybeSingle()
+
+      const c = (tckTec?.cuadrilla || '').toLowerCase()
+      const matchNombre = perfil.full_name ? c.includes(perfil.full_name.toLowerCase()) : false
+      const matchEmail = perfil.email ? c.includes(perfil.email.toLowerCase()) : false
+      const esPropio = tckTec?.creado_por === user.id
+      if ((!c || (!matchNombre && !matchEmail)) && !esPropio) {
+        return NextResponse.json(
+          { error: 'Solo puedes comentar en casos asignados o creados por ti.' },
+          { status: 403 }
+        )
+      }
     }
 
     if (perfil.role === 'escuela') {

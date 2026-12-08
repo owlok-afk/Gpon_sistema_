@@ -64,6 +64,7 @@ export default function AdminSidebar({
 
     async function cargarDatosSidebar() {
       try {
+        let rolActual = propProfile?.role || null
         if (!propProfile) {
           const { data: { user } } = await supabase.auth.getUser()
           if (user) {
@@ -72,11 +73,14 @@ export default function AdminSidebar({
               .select('*')
               .eq('id', user.id)
               .single()
-            if (!cancel && data) setLocalProfile(data as AdminProfileUser)
+            if (!cancel && data) {
+              setLocalProfile(data as AdminProfileUser)
+              rolActual = data.role || null
+            }
           }
         }
 
-        if (propSolicitudes === undefined) {
+        if (rolActual !== 'tecnico' && propSolicitudes === undefined) {
           const { count } = await supabase
             .from('solicitudes')
             .select('*', { count: 'exact', head: true })
@@ -85,11 +89,36 @@ export default function AdminSidebar({
         }
 
         if (propTickets === undefined) {
-          const { count } = await supabase
-            .from('tickets')
-            .select('*', { count: 'exact', head: true })
-            .eq('estado', 'abierto')
-          if (!cancel && count !== null) setTicketsCount(count)
+          if (rolActual === 'tecnico') {
+            const { data: { user: tecUser } } = await supabase.auth.getUser()
+            if (tecUser) {
+              const { data: tecProf } = await supabase
+                .from('profiles')
+                .select('full_name, email')
+                .eq('id', tecUser.id)
+                .single()
+              const { data: tksTec } = await supabase
+                .from('tickets')
+                .select('cuadrilla, creado_por, estado')
+                .not('estado', 'in', '("resuelto","cancelado")')
+              if (!cancel && tksTec) {
+                const fn = (tecProf?.full_name || '').toLowerCase()
+                const em = (tecProf?.email || '').toLowerCase()
+                const propios = tksTec.filter((t) => {
+                  const c = (t.cuadrilla || '').toLowerCase()
+                  const matchCuadrilla = Boolean(c && ((fn && c.includes(fn)) || (em && c.includes(em))))
+                  return matchCuadrilla || t.creado_por === tecUser.id
+                }).length
+                setTicketsCount(propios)
+              }
+            }
+          } else {
+            const { count } = await supabase
+              .from('tickets')
+              .select('*', { count: 'exact', head: true })
+              .eq('estado', 'abierto')
+            if (!cancel && count !== null) setTicketsCount(count)
+          }
         }
       } catch (err) {
         console.error('Error cargando datos del sidebar:', err)
@@ -170,22 +199,22 @@ export default function AdminSidebar({
                 icon: <FontAwesomeIcon icon={faFileLines} className="w-4 h-4 flex-shrink-0" />,
                 badge: solicitudesCount > 0 ? solicitudesCount : null,
               },
+              {
+                nombre: 'Reportes Semestrales',
+                href: '/admin/reportes',
+                exact: false,
+                icon: <FontAwesomeIcon icon={faChartPie} className="w-4 h-4 flex-shrink-0" />,
+                badge: null,
+              },
             ]
           : []),
-        {
-          nombre: 'Reportes Semestrales',
-          href: '/admin/reportes',
-          exact: false,
-          icon: <FontAwesomeIcon icon={faChartPie} className="w-4 h-4 flex-shrink-0" />,
-          badge: null,
-        },
       ],
     },
     {
       seccion: 'Soporte',
       items: [
         {
-          nombre: 'Tickets',
+          nombre: esTecnico ? 'Mis Tickets' : 'Tickets',
           href: '/admin/tickets',
           exact: false,
           icon: <FontAwesomeIcon icon={faTicketAlt} className="w-4 h-4 flex-shrink-0" />,

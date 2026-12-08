@@ -109,20 +109,20 @@ export default function RecuperarPasswordPage() {
                 </p>
 
                 {error && (
-                  <div className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  <div className="mb-4 gpon-alert-error">
                     {error}
                   </div>
                 )}
 
                 {ok && (
-                  <div className="mb-4 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                  <div className="mb-4 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
                     {ok}
                   </div>
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-800 mb-2" htmlFor="email">
+                    <label className="gpon-label" htmlFor="email">
                       Correo electrónico
                     </label>
                     <input
@@ -132,14 +132,14 @@ export default function RecuperarPasswordPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="usuario@gpon.mx"
-                      className="w-full px-4 py-3 text-gray-700 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition duration-150 text-sm shadow-sm"
+                      className="gpon-input"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-[#1848bb] hover:bg-[#133aa0] active:bg-[#0f2f82] disabled:opacity-60 text-white font-bold py-3.5 px-6 rounded-xl transition duration-150 ease-in-out shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 text-center text-base"
+                    className="gpon-btn-primary w-full py-3 text-sm"
                   >
                     {loading ? 'Enviando...' : 'Enviar enlace de recuperación'}
                   </button>
@@ -148,7 +148,7 @@ export default function RecuperarPasswordPage() {
                 <div className="mt-6 pt-6 border-t border-slate-100 text-center">
                   <Link
                     href="/login"
-                    className="text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
+                    className="text-xs font-semibold text-[#0066cc] hover:text-blue-700 transition-colors"
                   >
                     ← Volver al inicio de sesión
                   </Link>

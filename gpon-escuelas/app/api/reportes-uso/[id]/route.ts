@@ -58,7 +58,7 @@ export async function GET(
       if (!esPropietario) {
         return NextResponse.json({ error: 'No tienes permiso para ver este reporte.' }, { status: 403 })
       }
-    } else if (!['admin', 'tecnico'].includes(perfil.role)) {
+    } else if (perfil.role !== 'admin') {
       return NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403 })
     }
 
@@ -90,7 +90,7 @@ export async function PATCH(
       .eq('id', user.id)
       .single()
 
-    if (!perfil || perfil.activo === false || !['admin', 'tecnico'].includes(perfil.role)) {
+    if (!perfil || perfil.activo === false || perfil.role !== 'admin') {
       return NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403 })
     }
 

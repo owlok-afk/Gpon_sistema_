@@ -4,7 +4,6 @@ import { NextResponse, type NextRequest } from 'next/server'
 const RUTAS_ADMIN_PERMITIDAS_TECNICO = [
   '/admin/instituciones',
   '/admin/mapa',
-  '/admin/reportes',
   '/admin/tickets',
 ]
 

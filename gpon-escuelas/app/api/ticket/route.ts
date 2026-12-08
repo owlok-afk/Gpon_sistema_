@@ -16,7 +16,7 @@ export async function POST(request: Request) {
 
     const { data: perfil } = await supabaseAdmin
       .from('profiles')
-      .select('role, activo')
+      .select('role, activo, full_name, email')
       .eq('id', user.id)
       .single()
 
@@ -99,6 +99,9 @@ export async function POST(request: Request) {
         categoria: categoria || null,
         prioridad: ['baja', 'media', 'alta', 'critica'].includes(prioridad) ? prioridad : 'media',
         estado: 'abierto',
+        ...(perfil.role === 'tecnico'
+          ? { cuadrilla: perfil.full_name || perfil.email || null }
+          : {}),
       })
       .select()
       .single()

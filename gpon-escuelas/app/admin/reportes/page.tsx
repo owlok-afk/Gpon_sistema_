@@ -55,6 +55,10 @@ export default function AdminReportesPage() {
         .select('*')
         .eq('id', user.id)
         .single()
+      if (!prof || prof.role !== 'admin') {
+        router.push(prof?.role === 'tecnico' ? '/tecnico' : '/login')
+        return
+      }
       setProfile(prof)
 
       const res = await fetch('/api/reportes-uso')

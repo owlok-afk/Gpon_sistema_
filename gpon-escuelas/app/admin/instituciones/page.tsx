@@ -365,14 +365,16 @@ function InstitucionesContent() {
                 <FontAwesomeIcon icon={faMap} className="text-blue-600 dark:text-blue-400 text-xs" />
                 <span>Ver en mapa</span>
               </Link>
-              <button
-                onClick={nuevaEscuela}
-                className="px-3.5 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-white active:scale-[0.99] transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
-              >
-                <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                <span className="hidden sm:inline">Añadir Escuela</span>
-                <span className="sm:hidden">Nueva</span>
-              </button>
+              {profile?.role === 'admin' && (
+                <button
+                  onClick={nuevaEscuela}
+                  className="px-3.5 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 active:scale-[0.99] transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FontAwesomeIcon icon={faPlus} className="text-xs" />
+                  <span className="hidden sm:inline">Añadir Escuela</span>
+                  <span className="sm:hidden">Nueva</span>
+                </button>
+              )}
             </div>
           }
         />
@@ -394,13 +396,15 @@ function InstitucionesContent() {
               </p>
             </div>
 
-            <button
-              onClick={nuevaEscuela}
-              className="self-start md:self-auto px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 transition-all shadow-sm flex items-center gap-2 cursor-pointer"
-            >
-              <FontAwesomeIcon icon={faPlus} />
-              Añadir Nueva Escuela
-            </button>
+            {profile?.role === 'admin' && (
+              <button
+                onClick={nuevaEscuela}
+                className="self-start md:self-auto px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 transition-all shadow-sm flex items-center gap-2 cursor-pointer"
+              >
+                <FontAwesomeIcon icon={faPlus} />
+                Añadir Nueva Escuela
+              </button>
+            )}
           </div>
 
           {/* KPIS */}
@@ -642,20 +646,24 @@ function InstitucionesContent() {
                                 <FontAwesomeIcon icon={faMap} className="text-xs" />
                               </Link>
                             )}
-                            <button
-                              onClick={() => editarEscuela(inst)}
-                              className="w-8 h-8 rounded-lg text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 flex items-center justify-center transition-colors cursor-pointer"
-                              title="Editar escuela"
-                            >
-                              <FontAwesomeIcon icon={faEdit} className="text-xs" />
-                            </button>
-                            <button
-                              onClick={() => setEscuelaEliminando(inst)}
-                              className="w-8 h-8 rounded-lg text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition-colors cursor-pointer"
-                              title="Eliminar escuela"
-                            >
-                              <FontAwesomeIcon icon={faTrash} className="text-xs" />
-                            </button>
+                            {profile?.role === 'admin' && (
+                              <>
+                                <button
+                                  onClick={() => editarEscuela(inst)}
+                                  className="w-8 h-8 rounded-lg text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 flex items-center justify-center transition-colors cursor-pointer"
+                                  title="Editar escuela"
+                                >
+                                  <FontAwesomeIcon icon={faEdit} className="text-xs" />
+                                </button>
+                                <button
+                                  onClick={() => setEscuelaEliminando(inst)}
+                                  className="w-8 h-8 rounded-lg text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition-colors cursor-pointer"
+                                  title="Eliminar escuela"
+                                >
+                                  <FontAwesomeIcon icon={faTrash} className="text-xs" />
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -681,148 +689,162 @@ function InstitucionesContent() {
       {/* MODAL CREAR / EDITAR ESCUELA */}
       {/* ============================================================ */}
       {modalFormulario && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="w-full max-w-3xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto max-h-[95vh] flex flex-col">
-            <div className="flex items-center justify-between p-4 md:p-5 border-b border-slate-100 dark:border-slate-700 flex-shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                  <FontAwesomeIcon icon={faSchool} className="text-xs" />
+        <div className="gpon-modal-overlay z-50">
+          <div className="gpon-modal-card max-w-3xl my-auto max-h-[92vh]">
+            <div className="gpon-modal-header">
+              <div className="flex items-center gap-3">
+                <div className="gpon-modal-icon">
+                  <FontAwesomeIcon icon={faSchool} className="text-sm" />
                 </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  {escuelaEditando ? 'Editar Institución Educativa' : 'Nueva Institución Educativa'}
-                </h3>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-tight">
+                    {escuelaEditando ? 'Editar Institución Educativa' : 'Nueva Institución Educativa'}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Datos del plantel, contacto y georreferencia GPON
+                  </p>
+                </div>
               </div>
               <button
                 onClick={() => setModalFormulario(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                aria-label="Cerrar"
               >
                 <FontAwesomeIcon icon={faTimes} />
               </button>
             </div>
 
-            <form onSubmit={handleGuardarEscuela} autoComplete="off" className="p-4 md:p-5 overflow-y-auto space-y-4 text-xs">
+            <form onSubmit={handleGuardarEscuela} autoComplete="off" className="p-5 overflow-y-auto space-y-4 text-xs">
               {errorForm && (
-                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300">
+                <div className="gpon-alert-error">
                   {errorForm}
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Nombre oficial de la Escuela *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formNombre}
-                    onChange={(e) => setFormNombre(e.target.value)}
-                    placeholder="Ej: Primaria Lic. Benito Juárez"
-                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
+              <div className="gpon-section">
+                <div className="gpon-section-title">1. Identificación del plantel</div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="gpon-label">
+                      Nombre oficial de la Escuela <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formNombre}
+                      onChange={(e) => setFormNombre(e.target.value)}
+                      placeholder="Ej: Primaria Lic. Benito Juárez"
+                      className="gpon-input"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Clave CCT
-                  </label>
-                  <input
-                    type="text"
-                    value={formCCT}
-                    onChange={(e) => setFormCCT(e.target.value)}
-                    placeholder="15EPR0123A"
-                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 uppercase font-mono focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
+                  <div>
+                    <label className="gpon-label">
+                      Clave CCT
+                    </label>
+                    <input
+                      type="text"
+                      value={formCCT}
+                      onChange={(e) => setFormCCT(e.target.value)}
+                      placeholder="15EPR0123A"
+                      className="gpon-input uppercase font-mono"
+                    />
+                  </div>
 
-                <div className="md:col-span-2">
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Domicilio / Localidad / Municipio
-                  </label>
-                  <input
-                    type="text"
-                    value={formDomicilio}
-                    onChange={(e) => setFormDomicilio(e.target.value)}
-                    placeholder="Calle, número, localidad, municipio..."
-                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
+                  <div>
+                    <label className="gpon-label">
+                      Estado de Vinculación GPON
+                    </label>
+                    <select
+                      value={formEstadoVinculacion}
+                      onChange={(e) => setFormEstadoVinculacion(e.target.value as EstadoVinculacion)}
+                      className="gpon-input"
+                    >
+                      <option value="vinculada">Vinculada (Servicio Activo)</option>
+                      <option value="en_proceso">En Proceso (Instalación)</option>
+                      <option value="no_vinculada">No Vinculada (Padrón)</option>
+                      <option value="rechazada">Rechazada / Cancelada</option>
+                    </select>
+                  </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Director / Responsable
-                  </label>
-                  <input
-                    type="text"
-                    value={formDirector}
-                    onChange={(e) => setFormDirector(e.target.value)}
-                    placeholder="Prof. Juan Pérez"
-                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  />
+                  <div>
+                    <label className="gpon-label">
+                      Director / Responsable
+                    </label>
+                    <input
+                      type="text"
+                      value={formDirector}
+                      onChange={(e) => setFormDirector(e.target.value)}
+                      placeholder="Prof. Juan Pérez"
+                      className="gpon-input"
+                    />
+                  </div>
                 </div>
+              </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Teléfono
-                  </label>
-                  <input
-                    type="tel"
-                    name="institucion-telefono"
-                    autoComplete="off"
-                    value={formTelefono}
-                    onChange={(e) => setFormTelefono(e.target.value)}
-                    placeholder="712-123-4567"
-                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
+              <div className="gpon-section">
+                <div className="gpon-section-title">2. Contacto y ubicación</div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="gpon-label">
+                      Teléfono
+                    </label>
+                    <input
+                      type="tel"
+                      name="institucion-telefono"
+                      autoComplete="off"
+                      value={formTelefono}
+                      onChange={(e) => setFormTelefono(e.target.value)}
+                      placeholder="712-123-4567"
+                      className="gpon-input font-mono"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Correo electrónico
-                  </label>
-                  <input
-                    type="email"
-                    name="institucion-correo"
-                    autoComplete="off"
-                    value={formCorreo}
-                    onChange={(e) => setFormCorreo(e.target.value)}
-                    placeholder="escuela@edomex.gob.mx"
-                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
+                  <div>
+                    <label className="gpon-label">
+                      Correo electrónico
+                    </label>
+                    <input
+                      type="email"
+                      name="institucion-correo"
+                      autoComplete="off"
+                      value={formCorreo}
+                      onChange={(e) => setFormCorreo(e.target.value)}
+                      placeholder="escuela@edomex.gob.mx"
+                      className="gpon-input"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Estado de Vinculación GPON
-                  </label>
-                  <select
-                    value={formEstadoVinculacion}
-                    onChange={(e) => setFormEstadoVinculacion(e.target.value as EstadoVinculacion)}
-                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  >
-                    <option value="vinculada">Vinculada (Servicio Activo)</option>
-                    <option value="en_proceso">En Proceso (Instalación)</option>
-                    <option value="no_vinculada">No Vinculada (Padrón)</option>
-                    <option value="rechazada">Rechazada / Cancelada</option>
-                  </select>
+                  <div className="md:col-span-2">
+                    <label className="gpon-label">
+                      Domicilio / Localidad / Municipio
+                    </label>
+                    <input
+                      type="text"
+                      value={formDomicilio}
+                      onChange={(e) => setFormDomicilio(e.target.value)}
+                      placeholder="Calle, número, localidad, municipio..."
+                      className="gpon-input"
+                    />
+                  </div>
                 </div>
               </div>
 
               {/* SELECCIÓN EN MAPA */}
-              <div className="pt-2">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <FontAwesomeIcon icon={faLocationDot} className="text-blue-600 text-xs" />
-                    Ubicación Satelital / GPS
+              <div className="gpon-section">
+                <div className="flex items-center justify-between">
+                  <span className="gpon-section-title">
+                    <FontAwesomeIcon icon={faLocationDot} className="text-[#0066cc] text-xs" />
+                    3. Ubicación Satelital / GPS
                   </span>
                   {posicionMapa && (
-                    <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                    <span className="font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                       {posicionMapa.lat.toFixed(5)}, {posicionMapa.lng.toFixed(5)}
                     </span>
                   )}
                 </div>
 
-                <div className="h-64 sm:h-80 w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                <div className="h-64 sm:h-72 w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
                   <MapaDinamico
                     posicion={posicionMapa}
                     setPosicion={setPosicionMapa}
@@ -830,23 +852,23 @@ function InstitucionesContent() {
                     direccion={formDomicilio}
                   />
                 </div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-400 dark:text-slate-500">
                   Haz clic sobre el mapa para fijar o arrastrar el marcador hacia la institución educativa.
                 </p>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-700">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setModalFormulario(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium cursor-pointer transition-colors"
+                  className="gpon-btn-secondary"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={guardando}
-                  className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm disabled:opacity-60 transition-colors flex items-center gap-2 cursor-pointer"
+                  className="gpon-btn-primary"
                 >
                   {guardando ? 'Guardando...' : escuelaEditando ? 'Guardar Cambios' : 'Registrar Escuela'}
                 </button>

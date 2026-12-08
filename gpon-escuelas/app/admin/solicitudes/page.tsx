@@ -120,20 +120,25 @@ function ModalSolicitud({
   const esPendiente = solicitud.estado === 'pendiente'
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[95vh] overflow-y-auto">
-      <div className="p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between sticky top-0 z-10">
-        <div className="flex items-center gap-3">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <FontAwesomeIcon icon={faBuilding} className="text-blue-600 dark:text-blue-400" />
-            Solicitud #{solicitud.id}
-          </h2>
-          <ChipEstado estado={solicitud.estado} />
+    <div className="gpon-modal-card max-h-[92vh] overflow-y-auto">
+      <div className="gpon-modal-header sticky top-0 z-10">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="gpon-modal-icon">
+            <FontAwesomeIcon icon={faBuilding} className="text-sm" />
+          </div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+              Solicitud #{solicitud.id}
+            </h2>
+            <ChipEstado estado={solicitud.estado} />
+          </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           disabled={procesando}
+          aria-label="Cerrar"
         >
           <FontAwesomeIcon icon={faTimes} />
         </button>
@@ -316,7 +321,7 @@ function ModalSolicitud({
                     : 'Confirmar rechazo de la solicitud'}
                 </p>
 
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                <label className="gpon-label">
                   {accion === 'rechazar'
                     ? 'Motivo del rechazo (opcional, se enviará por correo)'
                     : 'Nota interna (opcional)'}
@@ -325,7 +330,7 @@ function ModalSolicitud({
                   value={nota}
                   onChange={(e) => setNota(e.target.value)}
                   rows={3}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm mb-3"
+                  className="gpon-input resize-none mb-3"
                   placeholder={
                     accion === 'rechazar' ? 'Ej: Datos incorrectos...' : 'Ej: Verificado por...'
                   }
@@ -869,8 +874,8 @@ export default function AdminSolicitudes() {
 
       {/* Modal */}
       {seleccionada && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[2000] p-3 overflow-y-auto">
-          <div className="w-full max-w-2xl my-8">
+        <div className="gpon-modal-overlay">
+          <div className="w-full max-w-2xl my-auto">
             <ModalSolicitud
               solicitud={seleccionada}
               onClose={() => setSeleccionada(null)}

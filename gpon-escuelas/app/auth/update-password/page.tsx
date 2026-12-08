@@ -154,7 +154,7 @@ export default function UpdatePasswordPage() {
                     </div>
                     <Link
                       href="/recuperar-password"
-                      className="inline-block px-5 py-2.5 bg-[#1848bb] hover:bg-[#133aa0] text-white rounded-xl font-semibold text-sm transition-colors"
+                      className="gpon-btn-primary"
                     >
                       Solicitar nuevo enlace
                     </Link>
@@ -164,19 +164,19 @@ export default function UpdatePasswordPage() {
                 {!checking && hasSession && (
                   <>
                     {error && (
-                      <div className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                      <div className="mb-4 gpon-alert-error">
                         {error}
                       </div>
                     )}
                     {ok && (
-                      <div className="mb-4 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                      <div className="mb-4 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
                         {ok}
                       </div>
                     )}
 
-                    <form onSubmit={handleSubmit} className="space-y-5">
+                    <form onSubmit={handleSubmit} className="space-y-4">
                       <div>
-                        <label className="block text-sm font-semibold text-gray-800 mb-2" htmlFor="password">
+                        <label className="gpon-label" htmlFor="password">
                           Nueva contraseña
                         </label>
                         <input
@@ -187,12 +187,12 @@ export default function UpdatePasswordPage() {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Mínimo 6 caracteres"
-                          className="w-full px-4 py-3 text-gray-700 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition duration-150 text-sm shadow-sm font-mono"
+                          className="gpon-input font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-semibold text-gray-800 mb-2" htmlFor="confirm">
+                        <label className="gpon-label" htmlFor="confirm">
                           Confirmar contraseña
                         </label>
                         <input
@@ -203,14 +203,14 @@ export default function UpdatePasswordPage() {
                           value={confirm}
                           onChange={(e) => setConfirm(e.target.value)}
                           placeholder="Repite la contraseña"
-                          className="w-full px-4 py-3 text-gray-700 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition duration-150 text-sm shadow-sm font-mono"
+                          className="gpon-input font-mono"
                         />
                       </div>
 
                       <button
                         type="submit"
                         disabled={loading}
-                        className="w-full bg-[#1848bb] hover:bg-[#133aa0] active:bg-[#0f2f82] disabled:opacity-60 text-white font-bold py-3.5 px-6 rounded-xl transition duration-150 ease-in-out shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 text-center text-base"
+                        className="gpon-btn-primary w-full py-3 text-sm"
                       >
                         {loading ? 'Actualizando...' : 'Actualizar contraseña'}
                       </button>
@@ -221,7 +221,7 @@ export default function UpdatePasswordPage() {
                 <div className="mt-6 pt-6 border-t border-slate-100 text-center">
                   <Link
                     href="/login"
-                    className="text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
+                    className="text-xs font-semibold text-[#0066cc] hover:text-blue-700 transition-colors"
                   >
                     ← Volver al inicio de sesión
                   </Link>

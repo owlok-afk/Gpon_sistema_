@@ -256,13 +256,15 @@ export default function AdminMapa() {
                 <FontAwesomeIcon icon={faTable} className="text-slate-500 text-[10px]" />
                 <span className="hidden sm:inline">Vista tabla</span>
               </Link>
-              <Link
-                href="/admin/instituciones?nueva=1"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 active:scale-[0.99] transition-all shadow-sm"
-              >
-                <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                <span>Añadir Escuela</span>
-              </Link>
+              {profile?.role === 'admin' && (
+                <Link
+                  href="/admin/instituciones?nueva=1"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 active:scale-[0.99] transition-all shadow-sm"
+                >
+                  <FontAwesomeIcon icon={faPlus} className="text-xs" />
+                  <span>Añadir Escuela</span>
+                </Link>
+              )}
             </div>
           }
         >
@@ -577,12 +579,14 @@ export default function AdminMapa() {
                     Cómo llegar
                   </button>
                 )}
-                <a
-                  href="/admin/instituciones"
-                  className="flex-1 px-4 py-2 bg-[#0066cc] text-white rounded-lg hover:bg-blue-700 text-xs font-semibold text-center shadow-sm"
-                >
-                  Editar en tabla
-                </a>
+                {profile?.role === 'admin' && (
+                  <a
+                    href="/admin/instituciones"
+                    className="flex-1 px-4 py-2 bg-[#0066cc] text-white rounded-lg hover:bg-blue-700 text-xs font-semibold text-center shadow-sm"
+                  >
+                    Editar en tabla
+                  </a>
+                )}
               </div>
             </div>
           </div>

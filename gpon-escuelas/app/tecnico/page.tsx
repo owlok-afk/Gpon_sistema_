@@ -42,7 +42,7 @@ export default function TecnicoDashboardPage() {
   const [loading, setLoading] = useState(true)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [busqueda, setBusqueda] = useState('')
-  const [filtroEstado, setFiltroEstado] = useState<'mis_asignados' | 'activos' | 'resueltos' | 'todos'>('mis_asignados')
+  const [filtroEstado, setFiltroEstado] = useState<'pendientes' | 'en_curso' | 'resueltos' | 'todos'>('pendientes')
 
   // Modal para actualizar ticket rápido
   const [ticketSeleccionado, setTicketSeleccionado] = useState<Ticket | null>(null)
@@ -86,14 +86,19 @@ export default function TecnicoDashboardPage() {
       }
       setProfile(prof)
 
-      // Cargar tickets
+      // Cargar tickets (para técnico se muestran los asignados a él y los creados por él)
       const { data: tks, error: errTks } = await supabase
         .from('tickets')
         .select('*')
         .order('created_at', { ascending: false })
 
       if (errTks) throw errTks
-      setTickets(tks || [])
+      const listaTickets = (tks || []) as Ticket[]
+      setTickets(
+        prof.role === 'tecnico'
+          ? listaTickets.filter((t) => esMiTicket(t, prof as Profile) || t.creado_por === user.id)
+          : listaTickets
+      )
 
       // Cargar nombres de instituciones para enriquecer la vista
       const { data: insts } = await supabase
@@ -163,28 +168,25 @@ export default function TecnicoDashboardPage() {
     )
   }, [tickets, profile])
 
-  // Métricas
+  // Métricas (sobre los casos asignados al técnico)
   const kpis = useMemo(() => {
-    const abiertos = tickets.filter((t) => t.estado === 'abierto').length
-    const enRevision = tickets.filter((t) => t.estado === 'en_revision').length
+    const pendientes = tickets.filter((t) => ['abierto', 'en_revision'].includes(t.estado)).length
     const enCamino = tickets.filter((t) => t.estado === 'en_camino').length
     const enProceso = tickets.filter((t) => t.estado === 'en_proceso').length
     const programados = tickets.filter((t) => t.estado === 'programado').length
     const resueltos = tickets.filter((t) => t.estado === 'resuelto').length
-    const totalActivos = abiertos + enRevision + enCamino + enProceso + programados
-    const misAsignados = tickets.filter((t) => esMiTicket(t, profile)).length
+    const totalActivos = pendientes + enCamino + enProceso + programados
 
     return {
       total: tickets.length,
       activos: totalActivos,
-      abiertos,
+      pendientes,
       enProceso: enProceso + enCamino,
       programados,
       resueltos,
-      misAsignados,
       misPendientes: misCasosPendientes.length,
     }
-  }, [tickets, profile, misCasosPendientes.length])
+  }, [tickets, misCasosPendientes.length])
 
   // Filtrado
   const ticketsFiltrados = useMemo(() => {
@@ -201,17 +203,17 @@ export default function TecnicoDashboardPage() {
         (inst && inst.cct && inst.cct.toLowerCase().includes(q))
 
       let matchEstado = true
-      if (filtroEstado === 'activos') {
+      if (filtroEstado === 'pendientes') {
         matchEstado = !['resuelto', 'cancelado'].includes(t.estado)
+      } else if (filtroEstado === 'en_curso') {
+        matchEstado = ['en_camino', 'en_proceso'].includes(t.estado)
       } else if (filtroEstado === 'resueltos') {
         matchEstado = t.estado === 'resuelto'
-      } else if (filtroEstado === 'mis_asignados') {
-        matchEstado = esMiTicket(t, profile)
       }
 
       return matchBusqueda && matchEstado
     })
-  }, [tickets, busqueda, filtroEstado, instituciones, profile])
+  }, [tickets, busqueda, filtroEstado, instituciones])
 
   if (loading) {
     return (
@@ -228,7 +230,7 @@ export default function TecnicoDashboardPage() {
     <div className="min-h-screen flex font-sans text-slate-800 dark:text-slate-100 bg-[#f8fafc] dark:bg-slate-900 antialiased selection:bg-sky-100 selection:text-sky-900">
       {/* SIDEBAR UNIFICADO */}
       <AdminSidebar
-        ticketsAbiertos={kpis.abiertos}
+        ticketsAbiertos={kpis.pendientes}
         profile={profile}
         isOpenMobile={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -242,22 +244,22 @@ export default function TecnicoDashboardPage() {
           onToggleMobileMenu={() => setMobileMenuOpen(true)}
           searchValue={busqueda}
           onSearchChange={setBusqueda}
-          searchPlaceholder="Buscar ticket, CCT o plantel..."
+          searchPlaceholder="Buscar en mis casos por folio, CCT o plantel..."
           actionButton={
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setModalValidarAcceso(true)}
-                className="inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition-all shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition-all shadow-sm cursor-pointer"
               >
                 <FontAwesomeIcon icon={faKey} className="text-xs" />
                 <span>Validar Acceso (Código / QR)</span>
               </button>
               <Link
                 href="/admin/tickets"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.99] transition-all shadow-sm"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 active:scale-[0.99] transition-all shadow-sm"
               >
                 <FontAwesomeIcon icon={faPlus} className="text-xs" />
-                <span>Ver todos los tickets</span>
+                <span>Mis Tickets y Reportes</span>
               </Link>
             </div>
           }
@@ -290,8 +292,8 @@ export default function TecnicoDashboardPage() {
                     {kpis.activos}
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold leading-tight">Tickets Activos</span>
-                    <span className="text-[11px] text-blue-100">Requieren atención técnica</span>
+                    <span className="text-xs font-bold leading-tight">Casos Asignados</span>
+                    <span className="text-[11px] text-blue-100">Pendientes en campo</span>
                   </div>
                 </div>
               </div>
@@ -300,15 +302,15 @@ export default function TecnicoDashboardPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/15">
                 <div className="flex flex-col">
                   <span className="text-base md:text-lg font-bold tracking-tight">
-                    {kpis.abiertos}
+                    {kpis.pendientes}
                   </span>
-                  <span className="text-[11px] text-blue-200/80 font-medium">Sin atender</span>
+                  <span className="text-[11px] text-blue-200/80 font-medium">Por iniciar</span>
                 </div>
                 <div className="flex flex-col sm:border-l sm:border-white/15 sm:pl-4">
                   <span className="text-base md:text-lg font-bold tracking-tight">
                     {kpis.enProceso}
                   </span>
-                  <span className="text-[11px] text-blue-200/80 font-medium">En camino / En proceso</span>
+                  <span className="text-[11px] text-blue-200/80 font-medium">En camino / En sitio</span>
                 </div>
                 <div className="flex flex-col sm:border-l sm:border-white/15 sm:pl-4">
                   <span className="text-base md:text-lg font-bold tracking-tight">
@@ -330,17 +332,17 @@ export default function TecnicoDashboardPage() {
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/70 dark:border-slate-700 p-4 shadow-sm flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Sin atender</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Por Iniciar</span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-100 dark:border-amber-900">
-                  Urgente
+                  Asignados
                 </span>
               </div>
               <div>
                 <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 tracking-tight leading-none mb-1">
-                  {kpis.abiertos}
+                  {kpis.pendientes}
                 </div>
                 <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Tickets abiertos por asignar
+                  Requieren revisión o salida
                 </div>
               </div>
             </div>
@@ -414,12 +416,12 @@ export default function TecnicoDashboardPage() {
                     </p>
                   </div>
                 </div>
-                {filtroEstado !== 'mis_asignados' && (
+                {filtroEstado !== 'pendientes' && (
                   <button
-                    onClick={() => setFiltroEstado('mis_asignados')}
+                    onClick={() => setFiltroEstado('pendientes')}
                     className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-[#0066cc] hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
-                    Ver mis asignados
+                    Ver pendientes
                   </button>
                 )}
               </div>
@@ -464,24 +466,24 @@ export default function TecnicoDashboardPage() {
               {/* TABS DE FILTRO */}
               <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 <button
-                  onClick={() => setFiltroEstado('mis_asignados')}
+                  onClick={() => setFiltroEstado('pendientes')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                    filtroEstado === 'mis_asignados'
+                    filtroEstado === 'pendientes'
                       ? 'bg-[#0066cc] text-white shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
                   }`}
                 >
-                  Mis Asignados ({kpis.misAsignados})
+                  Pendientes ({kpis.activos})
                 </button>
                 <button
-                  onClick={() => setFiltroEstado('activos')}
+                  onClick={() => setFiltroEstado('en_curso')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                    filtroEstado === 'activos'
+                    filtroEstado === 'en_curso'
                       ? 'bg-[#0066cc] text-white shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
                   }`}
                 >
-                  Activos ({kpis.activos})
+                  En Ruta / Sitio ({kpis.enProceso})
                 </button>
                 <button
                   onClick={() => setFiltroEstado('resueltos')}
@@ -501,7 +503,7 @@ export default function TecnicoDashboardPage() {
                       : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
                   }`}
                 >
-                  Todos ({kpis.total})
+                  Todos mis casos ({kpis.total})
                 </button>
               </div>
             </div>
@@ -637,63 +639,95 @@ export default function TecnicoDashboardPage() {
 
       {/* MODAL PARA ACTUALIZAR ESTADO */}
       {ticketSeleccionado && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
-              <div className="flex flex-col">
-                <span className="text-xs font-mono font-semibold text-blue-600 dark:text-blue-400">
-                  {ticketSeleccionado.folio}
-                </span>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Actualizar Estado de Intervención
-                </h3>
+        <div className="gpon-modal-overlay z-50">
+          <div className="gpon-modal-card max-w-lg animate-in fade-in zoom-in-95 duration-150">
+            <div className="gpon-modal-header">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="gpon-modal-icon">
+                  <FontAwesomeIcon icon={faWrench} className="text-sm" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] font-mono font-bold text-[#0066cc] dark:text-blue-400">
+                    {ticketSeleccionado.folio}
+                  </span>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight truncate">
+                    Actualizar Avance en Campo
+                  </h3>
+                </div>
               </div>
               <button
                 onClick={() => setTicketSeleccionado(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                aria-label="Cerrar"
               >
                 <FontAwesomeIcon icon={faTimes} />
               </button>
             </div>
 
-            <div className="flex flex-col gap-3">
-              <div className="bg-slate-50 dark:bg-slate-700/30 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
-                <div className="font-semibold text-slate-900 dark:text-white">
-                  {ticketSeleccionado.titulo}
-                </div>
-                <div className="text-slate-500 dark:text-slate-400 mt-1">
-                  Plantel: {ticketSeleccionado.institucion_id ? instituciones[ticketSeleccionado.institucion_id]?.nombre : 'No especificado'}
+            <div className="p-5 space-y-4 overflow-y-auto max-h-[80vh]">
+              {/* Ficha resumida del caso */}
+              <div className="gpon-section">
+                <div className="gpon-section-title">Resumen del caso</div>
+                <div className="space-y-1">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white">
+                    {ticketSeleccionado.titulo}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Plantel: <span className="font-medium text-slate-700 dark:text-slate-200">{ticketSeleccionado.institucion_id ? instituciones[ticketSeleccionado.institucion_id]?.nombre : 'No especificado'}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Asignado a: <span className="font-semibold text-[#0066cc] dark:text-blue-400">{ticketSeleccionado.cuadrilla || 'Sin asignar'}</span>
+                  </div>
                 </div>
               </div>
 
+              {/* Selector visual minimalista de estado */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Nuevo Estado de Atención *
+                <label className="gpon-label">
+                  Estado de atención *
                 </label>
-                <select
-                  value={nuevoEstado}
-                  onChange={(e) => setNuevoEstado(e.target.value as EstadoTicket)}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-xl text-xs bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="en_revision">En revisión</option>
-                  <option value="programado">Programado</option>
-                  <option value="en_camino">En camino (En trayecto)</option>
-                  <option value="en_proceso">En proceso (Trabajando en sitio)</option>
-                  <option value="resuelto">Resuelto (Trabajo terminado)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Técnico / Cuadrilla asignada
-                </label>
-                <div className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                  {ticketSeleccionado.cuadrilla || 'Sin asignar (solo el administrador asigna)'}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[
+                    { value: 'en_revision', label: 'En revisión', desc: 'Evaluando falla', dot: 'bg-sky-500' },
+                    { value: 'programado', label: 'Programado', desc: 'Visita agendada', dot: 'bg-indigo-500' },
+                    { value: 'en_camino', label: 'En camino', desc: 'En ruta al plantel', dot: 'bg-blue-500' },
+                    { value: 'en_proceso', label: 'En sitio', desc: 'Trabajando en campo', dot: 'bg-cyan-500' },
+                    { value: 'resuelto', label: 'Resuelto', desc: 'Trabajo terminado', dot: 'bg-emerald-500' },
+                  ].map((opt) => {
+                    const activo = nuevoEstado === opt.value
+                    const esResuelto = opt.value === 'resuelto'
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setNuevoEstado(opt.value as EstadoTicket)}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                          esResuelto ? 'sm:col-span-2' : ''
+                        } ${
+                          activo
+                            ? esResuelto
+                              ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 ring-2 ring-emerald-500/15'
+                              : 'border-[#0066cc] bg-blue-50/60 dark:bg-blue-950/30 ring-2 ring-[#0066cc]/15'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${opt.dot}`} />
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-slate-900 dark:text-white leading-tight">
+                            {opt.label}
+                          </div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                            {opt.desc}
+                          </div>
+                        </div>
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="gpon-label">
                   Nota / Bitácora técnica (Opcional)
                 </label>
                 <textarea
@@ -701,33 +735,35 @@ export default function TecnicoDashboardPage() {
                   onChange={(e) => setNuevoComentario(e.target.value)}
                   rows={3}
                   placeholder="Ej: Se reemplazó conector SC/APC en roseta y se verificó potencia Rx a -19.4 dBm."
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-xl text-xs bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
+                  className="gpon-input resize-none"
                 />
               </div>
-            </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-700">
-              <button
-                onClick={() => setTicketSeleccionado(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all cursor-pointer"
-                disabled={guardando}
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={guardarEstadoTicket}
-                disabled={guardando}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
-              >
-                {guardando ? (
-                  <span>Guardando...</span>
-                ) : (
-                  <>
-                    <FontAwesomeIcon icon={faCheck} className="text-xs" />
-                    <span>Confirmar Estado</span>
-                  </>
-                )}
-              </button>
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setTicketSeleccionado(null)}
+                  className="gpon-btn-secondary"
+                  disabled={guardando}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={guardarEstadoTicket}
+                  disabled={guardando}
+                  className="gpon-btn-primary"
+                >
+                  {guardando ? (
+                    <span>Guardando...</span>
+                  ) : (
+                    <>
+                      <FontAwesomeIcon icon={faCheck} className="text-xs" />
+                      <span>Confirmar Estado</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>

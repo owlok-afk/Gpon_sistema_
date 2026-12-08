@@ -806,26 +806,27 @@ export default function AdminUsuariosPage() {
       {/* MODAL CREAR USUARIO INTELIGENTE POR ROL */}
       {/* ============================================================ */}
       {mostrarCrear && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="w-full max-w-2xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+        <div className="gpon-modal-overlay z-50">
+          <div className="gpon-modal-card max-w-2xl my-auto max-h-[92vh]">
             {/* Header Modal */}
-            <div className="flex items-center justify-between p-4 md:p-5 border-b border-slate-100 dark:border-slate-700 flex-shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#0066cc] dark:text-blue-400 flex items-center justify-center">
-                  <FontAwesomeIcon icon={faPlus} className="text-xs" />
+            <div className="gpon-modal-header">
+              <div className="flex items-center gap-3">
+                <div className="gpon-modal-icon">
+                  <FontAwesomeIcon icon={faPlus} className="text-sm" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white leading-tight">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-tight">
                     Crear Nuevo Usuario
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Formulario adaptable según el perfil requerido (Escuela, Técnico o Administrador).
+                    Formulario adaptable según el perfil (Escuela, Técnico o Administrador)
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setMostrarCrear(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                aria-label="Cerrar"
               >
                 <FontAwesomeIcon icon={faTimes} />
               </button>
@@ -834,7 +835,7 @@ export default function AdminUsuariosPage() {
             {/* Contenido Modal Scrollable */}
             <form onSubmit={handleCrearUsuario} className="p-5 overflow-y-auto flex flex-col gap-4 text-xs">
               {errorCrear && (
-                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 font-medium">
+                <div className="gpon-alert-error">
                   {errorCrear}
                 </div>
               )}
@@ -1294,14 +1295,14 @@ export default function AdminUsuariosPage() {
                 <button
                   type="button"
                   onClick={() => setMostrarCrear(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium cursor-pointer transition-colors"
+                  className="gpon-btn-secondary"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={guardando}
-                  className="px-5 py-2.5 rounded-xl bg-[#0066cc] hover:bg-blue-700 text-white font-semibold shadow-sm disabled:opacity-60 transition-colors flex items-center gap-2 cursor-pointer"
+                  className="gpon-btn-primary"
                 >
                   {guardando ? 'Guardando...' : 'Crear Usuario'}
                 </button>
@@ -1315,20 +1316,26 @@ export default function AdminUsuariosPage() {
       {/* MODAL EDITAR USUARIO                                         */}
       {/* ============================================================ */}
       {usuarioEditando && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-          <div className="w-full max-w-lg bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto max-h-[92vh] flex flex-col">
-            <div className="flex items-center justify-between p-4 md:p-5 border-b border-slate-100 dark:border-slate-700">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#0066cc] dark:text-blue-400 flex items-center justify-center">
-                  <FontAwesomeIcon icon={faEdit} className="text-xs" />
+        <div className="gpon-modal-overlay z-50">
+          <div className="gpon-modal-card max-w-lg my-auto max-h-[92vh]">
+            <div className="gpon-modal-header">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="gpon-modal-icon">
+                  <FontAwesomeIcon icon={faEdit} className="text-sm" />
                 </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Editar Usuario: {usuarioEditando.full_name || usuarioEditando.email}
-                </h3>
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                    Editar Usuario
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {usuarioEditando.full_name || usuarioEditando.email}
+                  </p>
+                </div>
               </div>
               <button
                 onClick={() => setUsuarioEditando(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                aria-label="Cerrar"
               >
                 <FontAwesomeIcon icon={faTimes} />
               </button>
@@ -1336,77 +1343,80 @@ export default function AdminUsuariosPage() {
 
             <form onSubmit={handleEditarUsuario} autoComplete="off" className="p-5 flex flex-col gap-4 text-xs overflow-y-auto">
               {errorEdit && (
-                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300">
+                <div className="gpon-alert-error">
                   {errorEdit}
                 </div>
               )}
 
-              <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Correo electrónico *
-                </label>
-                <input
-                  type="email"
-                  name="editar-usuario-correo"
-                  autoComplete="off"
-                  required
-                  value={editEmail}
-                  onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Nombre completo / Responsable *
-                </label>
-                <input
-                  type="text"
-                  name="editar-usuario-nombre"
-                  autoComplete="off"
-                  required
-                  value={editNombre}
-                  onChange={(e) => setEditNombre(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="gpon-section">
+                <div className="gpon-section-title">Datos de la cuenta</div>
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Rol asignado *
+                  <label className="gpon-label">
+                    Correo electrónico <span className="text-rose-500">*</span>
                   </label>
-                  <select
-                    value={editRol}
-                    onChange={(e) => setEditRol(e.target.value as Rol)}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
-                  >
-                    <option value="escuela">Institución Educativa (Escuela)</option>
-                    <option value="tecnico">Técnico NOC / Soporte</option>
-                    <option value="admin">Administrador General</option>
-                  </select>
+                  <input
+                    type="email"
+                    name="editar-usuario-correo"
+                    autoComplete="off"
+                    required
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                    className="gpon-input font-mono"
+                  />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Teléfono
+                  <label className="gpon-label">
+                    Nombre completo / Responsable <span className="text-rose-500">*</span>
                   </label>
                   <input
-                    type="tel"
-                    name="editar-usuario-telefono"
+                    type="text"
+                    name="editar-usuario-nombre"
                     autoComplete="off"
-                    value={editTelefono}
-                    onChange={(e) => setEditTelefono(e.target.value)}
-                    placeholder="712-123-4567"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    required
+                    value={editNombre}
+                    onChange={(e) => setEditNombre(e.target.value)}
+                    className="gpon-input"
                   />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="gpon-label">
+                      Rol asignado <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={editRol}
+                      onChange={(e) => setEditRol(e.target.value as Rol)}
+                      className="gpon-input font-medium"
+                    >
+                      <option value="escuela">Institución Educativa (Escuela)</option>
+                      <option value="tecnico">Técnico NOC / Soporte</option>
+                      <option value="admin">Administrador General</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="gpon-label">
+                      Teléfono
+                    </label>
+                    <input
+                      type="tel"
+                      name="editar-usuario-telefono"
+                      autoComplete="off"
+                      value={editTelefono}
+                      onChange={(e) => setEditTelefono(e.target.value)}
+                      placeholder="712-123-4567"
+                      className="gpon-input font-mono"
+                    />
+                  </div>
                 </div>
               </div>
 
               {/* Si es escuela, permitir asociar o cambiar institución */}
               {editRol === 'escuela' && (
                 <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
-                  <label className="block font-semibold text-emerald-900 dark:text-emerald-200 mb-1">
+                  <label className="gpon-label text-emerald-900 dark:text-emerald-200">
                     Institución educativa vinculada
                   </label>
                   <select
@@ -1414,7 +1424,7 @@ export default function AdminUsuariosPage() {
                     onChange={(e) =>
                       setEditInstitucionId(e.target.value ? parseInt(e.target.value) : null)
                     }
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 text-xs focus:ring-1 focus:ring-emerald-500 font-mono"
+                    className="gpon-input font-mono"
                   >
                     <option value="">-- Sin escuela asignada --</option>
                     {institucionesDisponibles.map((inst) => (
@@ -1426,15 +1436,15 @@ export default function AdminUsuariosPage() {
                 </div>
               )}
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">
+              <div className="gpon-section">
+                <div className="flex items-center justify-between">
+                  <label className="gpon-label mb-0">
                     Restablecer contraseña (opcional)
                   </label>
                   <button
                     type="button"
                     onClick={() => setEditPassword(generarPasswordSegura())}
-                    className="text-[11px] text-[#0066cc] dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] text-[#0066cc] dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer font-semibold"
                   >
                     <FontAwesomeIcon icon={faRotate} className="text-[10px]" />
                     Generar nueva clave
@@ -1448,7 +1458,7 @@ export default function AdminUsuariosPage() {
                     value={editPassword}
                     onChange={(e) => setEditPassword(e.target.value)}
                     placeholder="Dejar en blanco para mantener la actual"
-                    className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+                    className="gpon-input pr-10 font-mono"
                   />
                   <button
                     type="button"
@@ -1458,15 +1468,13 @@ export default function AdminUsuariosPage() {
                     <FontAwesomeIcon icon={verPasswordEdit ? faEyeSlash : faEye} />
                   </button>
                 </div>
-              </div>
 
-              <div className="pt-1">
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="flex items-center gap-2 cursor-pointer pt-1">
                   <input
                     type="checkbox"
                     checked={editActivo}
                     onChange={(e) => setEditActivo(e.target.checked)}
-                    className="rounded text-[#0066cc] focus:ring-blue-500 h-4 w-4"
+                    className="rounded text-[#0066cc] focus:ring-[#0066cc] h-4 w-4"
                   />
                   <span className="font-medium text-slate-700 dark:text-slate-300">
                     Usuario activo (cuenta habilitada para ingresar)
@@ -1474,18 +1482,18 @@ export default function AdminUsuariosPage() {
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-700">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-700">
                 <button
                   type="button"
                   onClick={() => setUsuarioEditando(null)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium cursor-pointer transition-colors"
+                  className="gpon-btn-secondary"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={guardando}
-                  className="px-5 py-2.5 rounded-xl bg-[#0066cc] hover:bg-blue-700 text-white font-semibold shadow-sm disabled:opacity-60 transition-colors flex items-center gap-2 cursor-pointer"
+                  className="gpon-btn-primary"
                 >
                   {guardando ? 'Guardando...' : 'Guardar Cambios'}
                 </button>

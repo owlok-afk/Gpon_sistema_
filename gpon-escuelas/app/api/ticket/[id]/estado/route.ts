@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabaseServer'
+import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
 const ESTADOS_VALIDOS = [
   'abierto',
@@ -39,9 +40,9 @@ export async function PUT(
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
     }
 
-    const { data: perfil } = await supabase
+    const { data: perfil } = await supabaseAdmin
       .from('profiles')
-      .select('role, activo')
+      .select('role, activo, full_name, email')
       .eq('id', user.id)
       .single()
 
@@ -57,6 +58,29 @@ export async function PUT(
 
     if (!estado || !ESTADOS_VALIDOS.includes(estado)) {
       return NextResponse.json({ error: 'Estado inválido.' }, { status: 400 })
+    }
+
+    if (perfil.role === 'tecnico') {
+      const { data: ticketExistente } = await supabaseAdmin
+        .from('tickets')
+        .select('id, cuadrilla, creado_por')
+        .eq('id', ticketId)
+        .maybeSingle()
+
+      if (!ticketExistente) {
+        return NextResponse.json({ error: 'Ticket no encontrado.' }, { status: 404 })
+      }
+
+      const c = (ticketExistente.cuadrilla || '').toLowerCase()
+      const matchNombre = perfil.full_name ? c.includes(perfil.full_name.toLowerCase()) : false
+      const matchEmail = perfil.email ? c.includes(perfil.email.toLowerCase()) : false
+      const esPropio = ticketExistente.creado_por === user.id
+      if ((!c || (!matchNombre && !matchEmail)) && !esPropio) {
+        return NextResponse.json(
+          { error: 'Solo puedes actualizar casos asignados o creados por ti.' },
+          { status: 403 }
+        )
+      }
     }
 
     if (

@@ -190,12 +190,12 @@ export default function ModalCodigoAccesoEscuela({
   const esFinalizado = codigoInfo?.estado === 'finalizado'
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-[2200] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200">
+    <div className="gpon-modal-overlay z-[2200]">
+      <div className="gpon-modal-card max-w-md animate-in fade-in zoom-in-95 duration-200">
         {/* Cabecera */}
-        <div className="p-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+        <div className="gpon-modal-header">
+          <div className="flex items-center gap-3">
+            <div className="gpon-modal-icon">
               <FontAwesomeIcon icon={faShieldHalved} className="text-sm" />
             </div>
             <div>
@@ -209,7 +209,8 @@ export default function ModalCodigoAccesoEscuela({
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            aria-label="Cerrar"
           >
             <FontAwesomeIcon icon={faTimes} />
           </button>
@@ -268,7 +269,7 @@ export default function ModalCodigoAccesoEscuela({
               <button
                 onClick={generarNuevoCodigo}
                 disabled={generando}
-                className="px-6 py-2.5 bg-[#2563EB] hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-md flex items-center gap-2 transition-all disabled:opacity-50"
+                className="gpon-btn-primary"
               >
                 {generando ? (
                   <FontAwesomeIcon icon={faRotate} className="animate-spin" />
@@ -311,7 +312,7 @@ export default function ModalCodigoAccesoEscuela({
               <button
                 onClick={generarNuevoCodigo}
                 disabled={generando}
-                className="mt-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-all"
+                className="gpon-btn-primary mt-1"
               >
                 <FontAwesomeIcon icon={faKey} />
                 Generar código para nueva visita

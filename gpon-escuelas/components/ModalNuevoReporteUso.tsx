@@ -193,44 +193,47 @@ export default function ModalNuevoReporteUso({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-[2000] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl overflow-hidden max-h-[95vh] flex flex-col">
+    <div className="gpon-modal-overlay">
+      <div className="gpon-modal-card max-w-3xl max-h-[92vh]">
         {/* Encabezado */}
-        <div className="p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Cédula Semestral de Uso y Aprovechamiento de Internet
-              </h2>
+        <div className="gpon-modal-header">
+          <div className="flex items-center gap-3">
+            <div className="gpon-modal-icon">
+              <FontAwesomeIcon icon={faPenToSquare} className="text-sm" />
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {institucionNombre || 'Plantel Escolar'}{' '}
-              {institucionCCT ? `(CCT: ${institucionCCT})` : ''} • Reporte oficial 2 veces al año
-            </p>
+            <div>
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-tight">
+                Cédula Semestral de Uso de Internet
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {institucionNombre || 'Plantel Escolar'}{' '}
+                {institucionCCT ? `(CCT: ${institucionCCT})` : ''} · Reporte semestral
+              </p>
+            </div>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            aria-label="Cerrar"
           >
             <FontAwesomeIcon icon={faTimes} />
           </button>
         </div>
 
         {/* Indicador de 3 Pasos */}
-        <div className="grid grid-cols-3 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-center text-xs">
+        <div className="grid grid-cols-3 bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-center text-xs shrink-0">
           {[
             { id: 1, label: '1. Periodo y Plantel', icon: faCalendarAlt },
-            { id: 2, label: '2. Reporte Escrito y Fotos', icon: faPenToSquare },
+            { id: 2, label: '2. Reporte y Fotos', icon: faPenToSquare },
             { id: 3, label: '3. Calidad y Envío', icon: faCheckCircle },
           ].map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setPaso(item.id)}
-              className={`py-3 px-2 font-semibold transition-all border-b-2 flex items-center justify-center gap-2 ${
+              className={`py-3 px-2 font-semibold transition-all border-b-2 flex items-center justify-center gap-2 cursor-pointer ${
                 paso === item.id
-                  ? 'border-blue-600 text-blue-600 dark:text-blue-400 bg-white dark:bg-slate-900'
+                  ? 'border-[#0066cc] text-[#0066cc] dark:text-blue-400 bg-white dark:bg-slate-900'
                   : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
@@ -242,9 +245,9 @@ export default function ModalNuevoReporteUso({
         </div>
 
         {/* Formulario */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1 space-y-5">
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
           {error && (
-            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-xl text-xs font-medium">
+            <div className="gpon-alert-error">
               {error}
             </div>
           )}
@@ -267,7 +270,7 @@ export default function ModalNuevoReporteUso({
                   <select
                     value={cicloEscolar}
                     onChange={(e) => setCicloEscolar(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-xs focus:ring-2 focus:ring-blue-500"
+                    className="gpon-input"
                   >
                     <option value="2023-2024">Ciclo 2023-2024</option>
                     <option value="2024-2025">Ciclo 2024-2025</option>
@@ -277,13 +280,13 @@ export default function ModalNuevoReporteUso({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="gpon-label">
                     Periodo del Semestre *
                   </label>
                   <select
                     value={periodo}
                     onChange={(e) => setPeriodo(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-xs focus:ring-2 focus:ring-blue-500 font-medium"
+                    className="gpon-input font-medium"
                   >
                     <option value="Semestre 1 (Agosto – Enero)">
                       Semestre 1: Agosto – Enero (1er Periodo)
@@ -297,7 +300,7 @@ export default function ModalNuevoReporteUso({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="gpon-label">
                     Director(a) o Responsable del Reporte *
                   </label>
                   <input
@@ -306,19 +309,19 @@ export default function ModalNuevoReporteUso({
                     placeholder="Nombre completo del director"
                     value={responsableNombre}
                     onChange={(e) => setResponsableNombre(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-xs focus:ring-2 focus:ring-blue-500"
+                    className="gpon-input"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="gpon-label">
                     Cargo o Función *
                   </label>
                   <input
                     type="text"
                     value={responsableCargo}
                     onChange={(e) => setResponsableCargo(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-xs focus:ring-2 focus:ring-blue-500"
+                    className="gpon-input"
                   />
                 </div>
               </div>
@@ -612,7 +615,7 @@ export default function ModalNuevoReporteUso({
               <button
                 type="button"
                 onClick={() => setPaso(paso - 1)}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all"
+                className="gpon-btn-secondary"
               >
                 ← Anterior
               </button>
@@ -635,7 +638,7 @@ export default function ModalNuevoReporteUso({
                   setError(null)
                   setPaso(paso + 1)
                 }}
-                className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-all shadow-sm"
+                className="gpon-btn-primary"
               >
                 Siguiente →
               </button>
@@ -643,7 +646,7 @@ export default function ModalNuevoReporteUso({
               <button
                 type="submit"
                 disabled={guardando}
-                className="px-6 py-2.5 text-xs font-semibold text-white bg-[#2563EB] hover:bg-blue-700 rounded-xl transition-all shadow-md flex items-center gap-2 disabled:opacity-50"
+                className="gpon-btn-primary"
               >
                 {guardando ? (
                   <>

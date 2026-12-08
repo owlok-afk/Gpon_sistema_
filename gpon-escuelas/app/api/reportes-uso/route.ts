@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       .eq('id', user.id)
       .single()
 
-    if (!perfil || perfil.activo === false || !['admin', 'tecnico', 'escuela'].includes(perfil.role)) {
+    if (!perfil || perfil.activo === false || !['admin', 'escuela'].includes(perfil.role)) {
       return NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403 })
     }
 
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
       .eq('id', user.id)
       .single()
 
-    if (!perfil || perfil.activo === false || !['admin', 'tecnico', 'escuela'].includes(perfil.role)) {
+    if (!perfil || perfil.activo === false || !['admin', 'escuela'].includes(perfil.role)) {
       return NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403 })
     }
 
