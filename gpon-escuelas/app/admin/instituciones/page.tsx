@@ -382,7 +382,7 @@ function InstitucionesContent() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800">
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#0066cc] dark:text-blue-400 flex items-center justify-center shrink-0">
                   <FontAwesomeIcon icon={faBuilding} className="text-sm" />
                 </div>
                 <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
@@ -396,7 +396,7 @@ function InstitucionesContent() {
 
             <button
               onClick={nuevaEscuela}
-              className="self-start md:self-auto px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all shadow-sm flex items-center gap-2 cursor-pointer"
+              className="self-start md:self-auto px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 transition-all shadow-sm flex items-center gap-2 cursor-pointer"
             >
               <FontAwesomeIcon icon={faPlus} />
               Añadir Nueva Escuela
@@ -666,6 +666,15 @@ function InstitucionesContent() {
             </div>
           </div>
         </main>
+
+        <footer className="mt-auto border-t border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-700 dark:text-slate-300">GPON Telecom S.A. de C.V.</span>
+            <span>•</span>
+            <span>Sistema de Monitoreo Escolar de Banda Ancha</span>
+          </div>
+          <div className="font-mono text-[11px] mt-2 sm:mt-0">Soporte 24/7: 800-4766-NOC</div>
+        </footer>
       </div>
 
       {/* ============================================================ */}

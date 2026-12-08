@@ -80,6 +80,12 @@ type InstitucionMin = {
   cct: string | null
 }
 
+type TecnicoMin = {
+  id: string
+  full_name: string | null
+  email: string
+}
+
 // ============================================================
 // CHIPS
 // ============================================================
@@ -330,18 +336,24 @@ function ModalCrearTicket({
 // ============================================================
 function ModalDetalleTicket({
   ticket,
+  institucionNombre,
+  tecnicos,
   comentarios,
   cargandoComentarios,
   onClose,
   onActualizado,
   puedeEditar,
+  esAdmin,
 }: {
   ticket: Ticket
+  institucionNombre?: string
+  tecnicos: TecnicoMin[]
   comentarios: Comentario[]
   cargandoComentarios: boolean
   onClose: () => void
   onActualizado: () => void
   puedeEditar: boolean
+  esAdmin: boolean
 }) {
   const [estado, setEstado] = useState<EstadoTicket>(ticket.estado)
   const [cuadrilla, setCuadrilla] = useState(ticket.cuadrilla || '')
@@ -351,28 +363,42 @@ function ModalDetalleTicket({
   const [enviandoComentario, setEnviandoComentario] = useState(false)
   const [mostrarAgendar, setMostrarAgendar] = useState(false)
 
-  // Programar visita sobre el mismo ticket
+  // Programar visita sobre el mismo ticket (fecha e indicaciones; técnico se elige una sola vez arriba)
   const [mantDescripcion, setMantDescripcion] = useState('')
   const [mantFecha, setMantFecha] = useState('')
-  const [mantCuadrilla, setMantCuadrilla] = useState(ticket.cuadrilla || '')
 
-  const estadosDisponibles: { value: EstadoTicket; label: string }[] = [
-    { value: 'abierto', label: 'Abierto' },
-    { value: 'en_revision', label: 'En revisión' },
-    { value: 'programado', label: 'Programado' },
-    { value: 'en_camino', label: 'En camino' },
-    { value: 'en_proceso', label: 'En proceso' },
-    { value: 'resuelto', label: 'Resuelto' },
-    { value: 'cancelado', label: 'Cancelado' },
-  ]
+  const estadosDisponibles: { value: EstadoTicket; label: string }[] = esAdmin
+    ? [
+        { value: 'abierto', label: 'Abierto' },
+        { value: 'en_revision', label: 'En revisión' },
+        { value: 'programado', label: 'Programado' },
+        { value: 'en_camino', label: 'En camino' },
+        { value: 'en_proceso', label: 'En proceso' },
+        { value: 'resuelto', label: 'Resuelto' },
+        { value: 'cancelado', label: 'Cancelado' },
+      ]
+    : [
+        { value: 'en_revision', label: 'En revisión' },
+        { value: 'programado', label: 'Programado' },
+        { value: 'en_camino', label: 'En camino' },
+        { value: 'en_proceso', label: 'En proceso' },
+        { value: 'resuelto', label: 'Resuelto' },
+      ]
+
+  const nombresTecnicos = tecnicos.map((t) => t.full_name || t.email)
+  const tieneCuadrillaLegacy = Boolean(cuadrilla && !nombresTecnicos.includes(cuadrilla))
 
   async function guardarCambios() {
     setGuardando(true)
     try {
+      const payload: Record<string, unknown> = { estado }
+      if (esAdmin) {
+        payload.cuadrilla = cuadrilla
+      }
       const res = await fetch(`/api/ticket/${ticket.id}/estado`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ estado, cuadrilla }),
+        body: JSON.stringify(payload),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Error')
@@ -418,13 +444,12 @@ function ModalDetalleTicket({
         body: JSON.stringify({
           descripcion: mantDescripcion,
           programado_para: new Date(mantFecha).toISOString(),
-          cuadrilla: mantCuadrilla,
+          cuadrilla: cuadrilla || undefined,
         }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Error')
       setEstado('programado')
-      if (mantCuadrilla.trim()) setCuadrilla(mantCuadrilla.trim())
       onActualizado()
       setMostrarAgendar(false)
       setMantDescripcion('')
@@ -466,6 +491,12 @@ function ModalDetalleTicket({
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-xs">
+          {institucionNombre && (
+            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 rounded-lg p-3 col-span-2">
+              <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Institución Educativa</span>
+              <span className="font-semibold text-slate-900 dark:text-white">{institucionNombre}</span>
+            </div>
+          )}
           <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 rounded-lg p-3">
             <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Creado</span>
             <span className="font-medium text-slate-900 dark:text-white">
@@ -505,7 +536,7 @@ function ModalDetalleTicket({
               Gestión del ticket
             </h3>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Estado
@@ -524,15 +555,32 @@ function ModalDetalleTicket({
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Cuadrilla / Técnico
+                  Técnico / Cuadrilla asignada
                 </label>
-                <input
-                  type="text"
-                  value={cuadrilla}
-                  onChange={(e) => setCuadrilla(e.target.value)}
-                  placeholder="Ej: Cuadrilla 04 (Téc. Arriaga)"
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
-                />
+                {esAdmin ? (
+                  <select
+                    value={cuadrilla}
+                    onChange={(e) => setCuadrilla(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  >
+                    <option value="">— Sin asignar —</option>
+                    {tieneCuadrillaLegacy && (
+                      <option value={cuadrilla}>{cuadrilla}</option>
+                    )}
+                    {tecnicos.map((tec) => {
+                      const label = tec.full_name || tec.email
+                      return (
+                        <option key={tec.id} value={label}>
+                          {label} ({tec.email})
+                        </option>
+                      )
+                    })}
+                  </select>
+                ) : (
+                  <div className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-sm bg-slate-100 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300">
+                    {ticket.cuadrilla || 'Sin asignar (solo el administrador asigna)'}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -540,15 +588,15 @@ function ModalDetalleTicket({
               <button
                 onClick={guardarCambios}
                 disabled={guardando}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60 text-xs font-semibold shadow-sm"
+                className="px-4 py-2 bg-[#0066cc] text-white rounded-xl hover:bg-blue-700 disabled:opacity-60 text-xs font-semibold shadow-sm"
               >
                 {guardando ? 'Guardando...' : 'Guardar cambios'}
               </button>
 
-              {ticket.estado !== 'resuelto' && ticket.estado !== 'cancelado' && (
+              {esAdmin && ticket.estado !== 'resuelto' && ticket.estado !== 'cancelado' && (
                 <button
                   onClick={() => setMostrarAgendar(!mostrarAgendar)}
-                  className="px-4 py-2 bg-slate-800 dark:bg-slate-700 text-white rounded-lg hover:bg-slate-700 dark:hover:bg-slate-600 text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+                  className="px-4 py-2 bg-slate-800 dark:bg-slate-700 text-white rounded-xl hover:bg-slate-700 dark:hover:bg-slate-600 text-xs font-semibold flex items-center gap-1.5 shadow-sm"
                 >
                   <FontAwesomeIcon icon={faCalendarPlus} className="text-xs" />
                   {mostrarAgendar ? 'Cancelar' : 'Programar visita'}
@@ -557,32 +605,18 @@ function ModalDetalleTicket({
             </div>
 
             {/* Formulario programar visita sobre el mismo ticket */}
-            {mostrarAgendar && (
+            {esAdmin && mostrarAgendar && (
               <div className="pt-3 border-t border-sky-200 dark:border-sky-800 space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Fecha y hora programada *
-                    </label>
-                    <input
-                      type="datetime-local"
-                      value={mantFecha}
-                      onChange={(e) => setMantFecha(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Cuadrilla / Técnico asignado
-                    </label>
-                    <input
-                      type="text"
-                      value={mantCuadrilla}
-                      onChange={(e) => setMantCuadrilla(e.target.value)}
-                      placeholder="Ej: Cuadrilla 04 (Téc. Arriaga)"
-                      className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Fecha y hora programada *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={mantFecha}
+                    onChange={(e) => setMantFecha(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -599,7 +633,7 @@ function ModalDetalleTicket({
                 <button
                   onClick={agendarMantenimiento}
                   disabled={guardando}
-                  className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60 text-xs font-semibold shadow-sm"
+                  className="w-full px-4 py-2 bg-[#0066cc] text-white rounded-xl hover:bg-blue-700 disabled:opacity-60 text-xs font-semibold shadow-sm"
                 >
                   {guardando ? 'Guardando...' : 'Confirmar visita en este folio'}
                 </button>
@@ -701,6 +735,7 @@ export default function AdminTickets() {
   const router = useRouter()
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [instituciones, setInstituciones] = useState<InstitucionMin[]>([])
+  const [tecnicos, setTecnicos] = useState<TecnicoMin[]>([])
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const [busqueda, setBusqueda] = useState('')
@@ -731,7 +766,7 @@ export default function AdminTickets() {
         .single()
       setProfile(prof)
 
-      const [{ data, error }, { data: insts }] = await Promise.all([
+      const [{ data, error }, { data: insts }, { data: tecs }] = await Promise.all([
         supabase
           .from('tickets')
           .select('*')
@@ -740,11 +775,18 @@ export default function AdminTickets() {
           .from('instituciones')
           .select('id, nombre, cct')
           .order('nombre', { ascending: true }),
+        supabase
+          .from('profiles')
+          .select('id, full_name, email')
+          .eq('role', 'tecnico')
+          .eq('activo', true)
+          .order('full_name', { ascending: true }),
       ])
 
       if (error) throw error
       setTickets(data || [])
       setInstituciones(insts || [])
+      setTecnicos((tecs as TecnicoMin[]) || [])
     } catch (err) {
       console.error(err)
     } finally {
@@ -863,7 +905,7 @@ export default function AdminTickets() {
           actionButton={
             <button
               onClick={() => setMostrarCrear(true)}
-              className="inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-white active:scale-[0.99] transition-all shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 active:scale-[0.99] transition-all shadow-sm cursor-pointer"
             >
               <FontAwesomeIcon icon={faPlus} className="text-xs" />
               <span>Nueva incidencia</span>
@@ -872,10 +914,15 @@ export default function AdminTickets() {
         />
 
         <main className="p-4 md:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Gestión de Tickets
-            </h1>
+          <div className="flex flex-col gap-1 pb-3 border-b border-slate-200/80 dark:border-slate-800">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#0066cc] dark:text-blue-400 flex items-center justify-center shrink-0">
+                <FontAwesomeIcon icon={faTicketAlt} className="text-sm" />
+              </div>
+              <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                Gestión de Tickets
+              </h1>
+            </div>
             <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
               Incidencias y mantenimientos programados en las instituciones educativas.
             </p>
@@ -1034,6 +1081,11 @@ export default function AdminTickets() {
                         <div className="font-semibold text-slate-900 dark:text-white text-xs line-clamp-2">
                           {t.titulo}
                         </div>
+                        {t.institucion_id && (
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            {instituciones.find((i) => i.id === t.institucion_id)?.nombre || 'Plantel'}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4">
                         <ChipPrioridad prioridad={t.prioridad} />
@@ -1119,11 +1171,18 @@ export default function AdminTickets() {
           <div className="w-full max-w-3xl my-8">
             <ModalDetalleTicket
               ticket={seleccionado}
+              institucionNombre={
+                seleccionado.institucion_id
+                  ? instituciones.find((i) => i.id === seleccionado.institucion_id)?.nombre
+                  : undefined
+              }
+              tecnicos={tecnicos}
               comentarios={comentarios}
               cargandoComentarios={cargandoComentarios}
               onClose={() => setSeleccionado(null)}
               onActualizado={actualizarYRefrescar}
               puedeEditar={puedeEditar}
+              esAdmin={profile?.role === 'admin'}
             />
           </div>
         </div>

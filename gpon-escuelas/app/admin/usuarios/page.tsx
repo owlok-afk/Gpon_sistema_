@@ -464,9 +464,12 @@ export default function AdminUsuariosPage() {
 
         <main className="p-4 md:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6">
           {/* HEADER DEL PANEL */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200/60 dark:border-slate-800">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-200/80 dark:border-slate-800">
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#0066cc] dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <FontAwesomeIcon icon={faUsers} className="text-sm" />
+                </div>
                 <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                   Gestión de Cuentas y Usuarios
                 </h1>
@@ -474,7 +477,7 @@ export default function AdminUsuariosPage() {
                   {usuarios.length} cuentas
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1">
                 Administración de perfiles y credenciales para personal administrativo, cuadrillas de soporte y enlaces educativos.
               </p>
             </div>
@@ -788,6 +791,15 @@ export default function AdminUsuariosPage() {
             </div>
           </div>
         </main>
+
+        <footer className="mt-auto border-t border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-700 dark:text-slate-300">GPON Telecom S.A. de C.V.</span>
+            <span>•</span>
+            <span>Sistema de Monitoreo Escolar de Banda Ancha</span>
+          </div>
+          <div className="font-mono text-[11px] mt-2 sm:mt-0">Soporte 24/7: 800-4766-NOC</div>
+        </footer>
       </div>
 
       {/* ============================================================ */}

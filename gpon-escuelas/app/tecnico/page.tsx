@@ -11,23 +11,14 @@ import {
   faWrench,
   faTicketAlt,
   faCheckCircle,
-  faExclamationTriangle,
-  faClock,
-  faEye,
-  faCalendarPlus,
-  faBuilding,
-  faMapPin,
   faPlus,
   faTimes,
   faCheck,
-  faArrowRight,
-  faFilter,
   faKey,
-  faQrcode,
-  faShieldHalved,
+  faBell,
 } from '@fortawesome/free-solid-svg-icons'
 import ModalValidarAccesoTecnico from '@/components/ModalValidarAccesoTecnico'
-import type { Ticket, EstadoTicket, Prioridad, TipoTicket } from '@/types'
+import type { Ticket, EstadoTicket } from '@/types'
 
 type Profile = {
   id: string
@@ -51,15 +42,22 @@ export default function TecnicoDashboardPage() {
   const [loading, setLoading] = useState(true)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [busqueda, setBusqueda] = useState('')
-  const [filtroEstado, setFiltroEstado] = useState<'todos' | 'activos' | 'resueltos' | 'mis_asignados'>('activos')
+  const [filtroEstado, setFiltroEstado] = useState<'mis_asignados' | 'activos' | 'resueltos' | 'todos'>('mis_asignados')
 
   // Modal para actualizar ticket rápido
   const [ticketSeleccionado, setTicketSeleccionado] = useState<Ticket | null>(null)
   const [nuevoEstado, setNuevoEstado] = useState<EstadoTicket>('en_proceso')
-  const [nuevaCuadrilla, setNuevaCuadrilla] = useState('')
   const [nuevoComentario, setNuevoComentario] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [modalValidarAcceso, setModalValidarAcceso] = useState(false)
+
+  function esMiTicket(t: Ticket, prof: Profile | null): boolean {
+    if (!t.cuadrilla || !prof) return false
+    const c = t.cuadrilla.toLowerCase()
+    const matchNombre = prof.full_name ? c.includes(prof.full_name.toLowerCase()) : false
+    const matchEmail = prof.email ? c.includes(prof.email.toLowerCase()) : false
+    return matchNombre || matchEmail
+  }
 
   useEffect(() => {
     cargarDatos()
@@ -118,8 +116,7 @@ export default function TecnicoDashboardPage() {
 
   function abrirModalActualizar(t: Ticket) {
     setTicketSeleccionado(t)
-    setNuevoEstado(t.estado)
-    setNuevaCuadrilla(t.cuadrilla || profile?.full_name || '')
+    setNuevoEstado(t.estado === 'abierto' ? 'en_proceso' : t.estado)
     setNuevoComentario('')
   }
 
@@ -132,7 +129,6 @@ export default function TecnicoDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           estado: nuevoEstado,
-          cuadrilla: nuevaCuadrilla,
           comentario: nuevoComentario.trim() || undefined,
         }),
       })
@@ -140,14 +136,13 @@ export default function TecnicoDashboardPage() {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Error al actualizar')
 
-      // Actualizar estado local
+      // Actualizar estado local manteniendo la asignación intacta
       setTickets((prev) =>
         prev.map((t) =>
           t.id === ticketSeleccionado.id
             ? {
                 ...t,
                 estado: nuevoEstado,
-                cuadrilla: nuevaCuadrilla || null,
                 resuelto_en: nuevoEstado === 'resuelto' ? new Date().toISOString() : null,
               }
             : t
@@ -161,6 +156,13 @@ export default function TecnicoDashboardPage() {
     }
   }
 
+  // Casos asignados pendientes para aviso
+  const misCasosPendientes = useMemo(() => {
+    return tickets.filter(
+      (t) => esMiTicket(t, profile) && !['resuelto', 'cancelado'].includes(t.estado)
+    )
+  }, [tickets, profile])
+
   // Métricas
   const kpis = useMemo(() => {
     const abiertos = tickets.filter((t) => t.estado === 'abierto').length
@@ -170,14 +172,7 @@ export default function TecnicoDashboardPage() {
     const programados = tickets.filter((t) => t.estado === 'programado').length
     const resueltos = tickets.filter((t) => t.estado === 'resuelto').length
     const totalActivos = abiertos + enRevision + enCamino + enProceso + programados
-
-    const misAsignados = profile?.full_name
-      ? tickets.filter(
-          (t) =>
-            t.cuadrilla &&
-            t.cuadrilla.toLowerCase().includes(profile.full_name!.toLowerCase())
-        ).length
-      : 0
+    const misAsignados = tickets.filter((t) => esMiTicket(t, profile)).length
 
     return {
       total: tickets.length,
@@ -187,8 +182,9 @@ export default function TecnicoDashboardPage() {
       programados,
       resueltos,
       misAsignados,
+      misPendientes: misCasosPendientes.length,
     }
-  }, [tickets, profile])
+  }, [tickets, profile, misCasosPendientes.length])
 
   // Filtrado
   const ticketsFiltrados = useMemo(() => {
@@ -210,11 +206,7 @@ export default function TecnicoDashboardPage() {
       } else if (filtroEstado === 'resueltos') {
         matchEstado = t.estado === 'resuelto'
       } else if (filtroEstado === 'mis_asignados') {
-        matchEstado = Boolean(
-          profile?.full_name &&
-            t.cuadrilla &&
-            t.cuadrilla.toLowerCase().includes(profile.full_name.toLowerCase())
-        )
+        matchEstado = esMiTicket(t, profile)
       }
 
       return matchBusqueda && matchEstado
@@ -405,6 +397,52 @@ export default function TecnicoDashboardPage() {
             </div>
           </section>
 
+          {/* AVISO DESTACADO DE CASOS ASIGNADOS POR EL ADMIN */}
+          {misCasosPendientes.length > 0 && (
+            <div className="rounded-2xl border border-blue-200 dark:border-blue-800 bg-blue-50/90 dark:bg-blue-950/40 p-4 shadow-xs flex flex-col gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-[#0066cc] text-white flex items-center justify-center shrink-0">
+                    <FontAwesomeIcon icon={faBell} className="text-xs" />
+                  </div>
+                  <div>
+                    <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                      Tienes {misCasosPendientes.length} {misCasosPendientes.length === 1 ? 'caso asignado' : 'casos asignados'} para atender
+                    </h2>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                      El administrador te asignó estos folios. Actualiza el avance o márcalos como resueltos al concluir.
+                    </p>
+                  </div>
+                </div>
+                {filtroEstado !== 'mis_asignados' && (
+                  <button
+                    onClick={() => setFiltroEstado('mis_asignados')}
+                    className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-[#0066cc] hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Ver mis asignados
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {misCasosPendientes.slice(0, 5).map((t) => {
+                  const inst = t.institucion_id ? instituciones[t.institucion_id] : null
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => abrirModalActualizar(t)}
+                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-700 hover:border-blue-400 text-left text-xs transition-all shadow-2xs cursor-pointer flex items-center gap-2"
+                    >
+                      <span className="font-mono font-bold text-[#0066cc] dark:text-blue-300">{t.folio}</span>
+                      <span className="text-slate-700 dark:text-slate-200 font-medium truncate max-w-[180px]">
+                        {inst?.nombre || t.titulo}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           {/* LISTADO DE TICKETS DE CAMPO */}
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/70 dark:border-slate-700 p-4 md:p-6 shadow-sm flex flex-col gap-5">
             {/* ENCABEZADO Y FILTROS */}
@@ -419,37 +457,37 @@ export default function TecnicoDashboardPage() {
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Selecciona cualquier ticket para cambiar de estado (En camino, En proceso, Resuelto).
+                  Actualiza el estado de tus tickets asignados y márcalos como resueltos al finalizar el servicio.
                 </p>
               </div>
 
               {/* TABS DE FILTRO */}
               <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 <button
+                  onClick={() => setFiltroEstado('mis_asignados')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                    filtroEstado === 'mis_asignados'
+                      ? 'bg-[#0066cc] text-white shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                  }`}
+                >
+                  Mis Asignados ({kpis.misAsignados})
+                </button>
+                <button
                   onClick={() => setFiltroEstado('activos')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                     filtroEstado === 'activos'
-                      ? 'bg-blue-600 text-white shadow-xs'
+                      ? 'bg-[#0066cc] text-white shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
                   }`}
                 >
                   Activos ({kpis.activos})
                 </button>
                 <button
-                  onClick={() => setFiltroEstado('mis_asignados')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                    filtroEstado === 'mis_asignados'
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
-                  }`}
-                >
-                  Mi Cuadrilla ({kpis.misAsignados})
-                </button>
-                <button
                   onClick={() => setFiltroEstado('resueltos')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                     filtroEstado === 'resueltos'
-                      ? 'bg-blue-600 text-white shadow-xs'
+                      ? 'bg-[#0066cc] text-white shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
                   }`}
                 >
@@ -459,7 +497,7 @@ export default function TecnicoDashboardPage() {
                   onClick={() => setFiltroEstado('todos')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                     filtroEstado === 'todos'
-                      ? 'bg-blue-600 text-white shadow-xs'
+                      ? 'bg-[#0066cc] text-white shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
                   }`}
                 >
@@ -586,6 +624,15 @@ export default function TecnicoDashboardPage() {
             )}
           </div>
         </main>
+
+        <footer className="mt-auto border-t border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-700 dark:text-slate-300">GPON Telecom S.A. de C.V.</span>
+            <span>•</span>
+            <span>Sistema de Monitoreo Escolar de Banda Ancha</span>
+          </div>
+          <div className="font-mono text-[11px] mt-2 sm:mt-0">Soporte 24/7: 800-4766-NOC</div>
+        </footer>
       </div>
 
       {/* MODAL PARA ACTUALIZAR ESTADO */}
@@ -629,26 +676,20 @@ export default function TecnicoDashboardPage() {
                   className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-xl text-xs bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="en_revision">En revisión</option>
-                  <option value="en_camino">En camino (Cuadrilla en trayecto)</option>
-                  <option value="en_proceso">En proceso (Trabajando en sitio)</option>
                   <option value="programado">Programado</option>
-                  <option value="resuelto">Resuelto (Servicio restablecido)</option>
-                  <option value="abierto">Abierto</option>
-                  <option value="cancelado">Cancelado</option>
+                  <option value="en_camino">En camino (En trayecto)</option>
+                  <option value="en_proceso">En proceso (Trabajando en sitio)</option>
+                  <option value="resuelto">Resuelto (Trabajo terminado)</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Cuadrilla / Técnico responsable
+                  Técnico / Cuadrilla asignada
                 </label>
-                <input
-                  type="text"
-                  value={nuevaCuadrilla}
-                  onChange={(e) => setNuevaCuadrilla(e.target.value)}
-                  placeholder="Ej: Cuadrilla Norte 02 - Téc. Mario"
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-xl text-xs bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-                />
+                <div className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  {ticketSeleccionado.cuadrilla || 'Sin asignar (solo el administrador asigna)'}
+                </div>
               </div>
 
               <div>

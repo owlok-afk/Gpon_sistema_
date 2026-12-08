@@ -23,6 +23,7 @@ import {
   faTrash,
   faEye,
   faMap,
+  faClipboardList,
 } from '@fortawesome/free-solid-svg-icons'
 
 type EstadoSolicitud = 'pendiente' | 'aprobada' | 'rechazada'
@@ -573,11 +574,16 @@ export default function AdminSolicitudes() {
         />
 
         <main className="p-4 md:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-200/80 dark:border-slate-800">
             <div className="flex flex-col gap-1">
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
-                Solicitudes de Vinculación
-              </h1>
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-[#0066cc] dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <FontAwesomeIcon icon={faClipboardList} className="text-sm" />
+                </div>
+                <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
+                  Solicitudes de Vinculación
+                </h1>
+              </div>
               <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
                 Revisa y aprueba solicitudes de acceso enviadas por instituciones educativas.
               </p>
@@ -828,7 +834,7 @@ export default function AdminSolicitudes() {
                         onClick={() => setPagina(num)}
                         className={`px-3 py-1.5 rounded-lg text-xs transition-all ${
                           num === paginaActual
-                            ? 'border border-slate-900 bg-slate-900 dark:border-blue-600 dark:bg-blue-600 text-white font-semibold'
+                            ? 'border border-[#0066cc] bg-[#0066cc] text-white font-semibold'
                             : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                         }`}
                       >
@@ -849,7 +855,7 @@ export default function AdminSolicitudes() {
           </div>
         </main>
 
-        <footer className="mt-auto border-t border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 px-8 py-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400">
+        <footer className="mt-auto border-t border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-700 dark:text-slate-300">GPON Telecom S.A. de C.V.</span>
             <span>•</span>

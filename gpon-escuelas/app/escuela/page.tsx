@@ -777,9 +777,9 @@ export default function EscuelaDashboard() {
               <a
                 href="/escuela"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-sky-50 text-blue-600 font-semibold border border-sky-100 transition-all"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-blue-50 text-[#0066cc] font-semibold border border-blue-100 transition-all"
               >
-                <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 text-[#0066cc]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                 </svg>
                 Panel del Plantel
@@ -823,7 +823,7 @@ export default function EscuelaDashboard() {
                 className="flex items-center justify-between px-3 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium transition-all"
               >
                 <span className="flex items-center gap-2.5">
-                  <FontAwesomeIcon icon={faFileAlt} className="w-4 h-4 text-blue-600" />
+                  <FontAwesomeIcon icon={faFileAlt} className="w-4 h-4 text-[#0066cc]" />
                   Reportes de Uso (2/año)
                 </span>
                 {reportesUso.length > 0 && (
@@ -838,7 +838,7 @@ export default function EscuelaDashboard() {
 
         <div className="p-4 border-t border-slate-100 bg-white flex flex-col gap-3.5">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center flex-shrink-0 shadow-sm">
+            <div className="w-9 h-9 rounded-full bg-[#0066cc] text-white font-bold text-sm flex items-center justify-center flex-shrink-0 shadow-sm">
               {iniciales}
             </div>
             <div className="flex flex-col min-w-0">
@@ -911,7 +911,7 @@ export default function EscuelaDashboard() {
             </button>
             <div className="h-5 w-px bg-slate-200 mx-0.5 sm:mx-1 hidden xs:block"></div>
             <div className="flex items-center gap-2.5 pl-0.5 sm:pl-1">
-              <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center font-semibold text-xs text-white shadow-sm flex-shrink-0">
+              <div className="w-8 h-8 rounded-full bg-[#0066cc] flex items-center justify-center font-semibold text-xs text-white shadow-sm flex-shrink-0">
                 {iniciales}
               </div>
               <div className="hidden md:flex flex-col text-left">
@@ -1171,7 +1171,7 @@ export default function EscuelaDashboard() {
                 <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                      <FontAwesomeIcon icon={faFileAlt} className="text-blue-600" />
+                      <FontAwesomeIcon icon={faFileAlt} className="text-[#0066cc]" />
                       Reportes Semestrales de Uso y Aprovechamiento de Internet
                     </h3>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">
@@ -1184,7 +1184,7 @@ export default function EscuelaDashboard() {
                 </div>
                 <button
                   onClick={() => setMostrarNuevoReporte(true)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all shadow-sm flex items-center justify-center gap-2 shrink-0"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 transition-all shadow-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer"
                 >
                   <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
                   Nuevo Reporte Semestral
@@ -1294,7 +1294,7 @@ export default function EscuelaDashboard() {
           </div>
         </main>
 
-        <footer className="mt-auto border-t border-slate-200/60 bg-white px-8 py-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400">
+        <footer className="mt-auto border-t border-slate-200/60 bg-white px-4 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-700">GPON Telecom S.A. de C.V.</span>
             <span>•</span>

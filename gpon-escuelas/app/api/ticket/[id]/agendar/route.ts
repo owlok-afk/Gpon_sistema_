@@ -27,9 +27,9 @@ export async function POST(
       .eq('id', user.id)
       .single()
 
-    if (!perfil || !['admin', 'tecnico'].includes(perfil.role)) {
+    if (!perfil || perfil.role !== 'admin') {
       return NextResponse.json(
-        { error: 'Solo admin o técnico pueden programar visitas.' },
+        { error: 'Solo un administrador puede programar visitas.' },
         { status: 403 }
       )
     }

@@ -11,6 +11,14 @@ const ESTADOS_VALIDOS = [
   'cancelado',
 ] as const
 
+const ESTADOS_PERMITIDOS_TECNICO = [
+  'en_revision',
+  'programado',
+  'en_camino',
+  'en_proceso',
+  'resuelto',
+] as const
+
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -51,16 +59,27 @@ export async function PUT(
       return NextResponse.json({ error: 'Estado inválido.' }, { status: 400 })
     }
 
+    if (
+      perfil.role === 'tecnico' &&
+      !ESTADOS_PERMITIDOS_TECNICO.includes(estado)
+    ) {
+      return NextResponse.json(
+        { error: 'Un técnico no puede cancelar ni reabrir un folio a estado abierto.' },
+        { status: 403 }
+      )
+    }
+
     const update: Record<string, unknown> = {
       estado,
       updated_at: new Date().toISOString(),
     }
 
-    if (cuadrilla !== undefined) {
+    // Solo el administrador puede asignar o modificar la cuadrilla/técnico responsable
+    if (perfil.role === 'admin' && cuadrilla !== undefined) {
       update.cuadrilla = cuadrilla || null
     }
 
-    if (programado_para !== undefined) {
+    if (perfil.role === 'admin' && programado_para !== undefined) {
       update.programado_para = programado_para || null
     }
 
