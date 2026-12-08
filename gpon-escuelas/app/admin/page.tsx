@@ -301,7 +301,7 @@ export default function AdminDashboard() {
           actionButton={
             <Link
               href="/admin/instituciones?nueva=1"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 active:scale-[0.99] transition-all shadow-sm"
+              className="hidden sm:gpon-btn-outline-blue"
             >
               + Añadir Nueva Escuela
             </Link>
@@ -349,7 +349,7 @@ export default function AdminDashboard() {
         </AdminHeader>
 
         <main className="p-4 md:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#08296c] via-[#0948a4] to-[#0066cc] text-white p-5 md:p-7 shadow-lg border border-blue-400/30">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#071836] via-[#0a2f70] to-[#005bb5] text-white p-5 md:p-7 shadow-md border border-blue-400/20">
             {/* Formas curvadas y destellos decorativos */}
             <div className="absolute -right-16 -top-20 w-96 h-96 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
             <div className="absolute right-32 -bottom-24 w-72 h-72 rounded-full bg-sky-300/20 blur-xl pointer-events-none"></div>
@@ -482,7 +482,7 @@ export default function AdminDashboard() {
                   <FontAwesomeIcon icon={faFileLines} className="text-blue-600 dark:text-blue-400 text-lg" />
                 </div>
                 {kpis.solicitudesPendientes > 0 ? (
-                  <span className="text-[10px] font-bold text-white bg-blue-600 dark:bg-blue-500 px-2 py-0.5 rounded-full animate-pulse">
+                  <span className="text-[10px] font-bold text-[#0066cc] dark:text-blue-300 bg-blue-50/70 dark:bg-blue-950/40 border border-[#0066cc]/40 dark:border-blue-700 px-2.5 py-0.5 rounded-full">
                     {kpis.solicitudesPendientes} nuevo{kpis.solicitudesPendientes > 1 ? 's' : ''}
                   </span>
                 ) : (
@@ -515,7 +515,7 @@ export default function AdminDashboard() {
                   <FontAwesomeIcon icon={faTicketAlt} className="text-amber-600 dark:text-amber-400 text-lg" />
                 </div>
                 {kpis.ticketsAbiertos > 0 ? (
-                  <span className="text-[10px] font-bold text-white bg-amber-500 dark:bg-amber-600 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 px-2.5 py-0.5 rounded-full">
                     {kpis.ticketsAbiertos} abierto{kpis.ticketsAbiertos > 1 ? 's' : ''}
                   </span>
                 ) : (

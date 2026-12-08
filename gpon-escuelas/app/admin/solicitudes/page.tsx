@@ -286,7 +286,7 @@ function ModalSolicitud({
                   <button
                     type="button"
                     onClick={() => setAccion('aprobar')}
-                    className="flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors flex items-center justify-center gap-2 text-sm font-semibold shadow-sm"
+                    className="gpon-btn-outline-emerald flex-1 py-2.5"
                   >
                     <FontAwesomeIcon icon={faCheckCircle} />
                     Aprobar
@@ -294,7 +294,7 @@ function ModalSolicitud({
                   <button
                     type="button"
                     onClick={() => setAccion('rechazar')}
-                    className="flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition-colors flex items-center justify-center gap-2 text-sm font-semibold shadow-sm"
+                    className="gpon-btn-outline-danger flex-1 py-2.5"
                   >
                     <FontAwesomeIcon icon={faXmarkCircle} />
                     Rechazar
@@ -343,10 +343,10 @@ function ModalSolicitud({
                     onClick={() =>
                       accion === 'aprobar' ? onAprobar(nota) : onRechazar(nota)
                     }
-                    className={`flex-1 px-4 py-2.5 text-white rounded-lg disabled:opacity-60 transition-colors flex items-center justify-center gap-2 text-sm font-semibold ${
+                    className={`flex-1 py-2.5 ${
                       accion === 'aprobar'
-                        ? 'bg-emerald-600 hover:bg-emerald-700'
-                        : 'bg-rose-600 hover:bg-rose-700'
+                        ? 'gpon-btn-outline-emerald'
+                        : 'gpon-btn-outline-danger'
                     }`}
                   >
                     <FontAwesomeIcon
@@ -399,6 +399,13 @@ export default function AdminSolicitudes() {
   const [filtroEstado, setFiltroEstado] = useState<EstadoSolicitud | 'todas'>('pendiente')
   const [seleccionada, setSeleccionada] = useState<Solicitud | null>(null)
   const [procesando, setProcesando] = useState(false)
+  const [aprobacionReciente, setAprobacionReciente] = useState<{
+    nombre: string
+    correo: string
+    passwordTemporal?: string
+    aviso?: string
+    geocodificada?: boolean
+  } | null>(null)
   const [pagina, setPagina] = useState(1)
   const porPagina = 10
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -422,6 +429,10 @@ export default function AdminSolicitudes() {
         .select('*')
         .eq('id', user.id)
         .single()
+      if (!prof || prof.role !== 'admin') {
+        router.push(prof?.role === 'tecnico' ? '/tecnico' : '/login')
+        return
+      }
       setProfile(prof)
 
       const { data, error } = await supabase
@@ -450,11 +461,14 @@ export default function AdminSolicitudes() {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Error al aprobar')
 
-      if (json.aviso) {
-        alert(json.aviso + (json.passwordTemporal ? `\n\nContraseña temporal: ${json.passwordTemporal}` : ''))
-      } else {
-        alert('Solicitud aprobada. Se envió un correo con las credenciales.')
-      }
+      const solActual = solicitudes.find((s) => s.id === solicitudId)
+      setAprobacionReciente({
+        nombre: solActual?.nombre_institucion || 'Institución',
+        correo: json.correoAcceso || solActual?.correo || '',
+        passwordTemporal: json.passwordTemporal,
+        aviso: json.aviso,
+        geocodificada: json.geocodificada,
+      })
 
       setSeleccionada(null)
       await cargar()
@@ -595,6 +609,46 @@ export default function AdminSolicitudes() {
             </div>
           </div>
 
+          {/* BANNER CONFIRMACIÓN DE APROBACIÓN */}
+          {aprobacionReciente && (
+            <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/40 p-4 flex flex-col gap-2 shadow-xs">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-900 dark:text-emerald-200">
+                    <FontAwesomeIcon icon={faCheckCircle} className="text-emerald-600" />
+                    <span>Solicitud aprobada: {aprobacionReciente.nombre}</span>
+                  </div>
+                  <p className="text-xs text-emerald-800 dark:text-emerald-300">
+                    {aprobacionReciente.aviso || 'Se enviaron las credenciales de acceso por correo electrónico.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAprobacionReciente(null)}
+                  className="text-emerald-700 hover:text-emerald-900 dark:text-emerald-300 p-1 cursor-pointer"
+                  aria-label="Cerrar aviso"
+                >
+                  <FontAwesomeIcon icon={faTimes} />
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-xs bg-white/80 dark:bg-slate-900/60 border border-emerald-200/70 dark:border-emerald-800 rounded-xl px-3.5 py-2">
+                <span>
+                  Usuario: <strong className="font-mono text-slate-900 dark:text-white">{aprobacionReciente.correo}</strong>
+                </span>
+                {aprobacionReciente.passwordTemporal && (
+                  <span>
+                    Clave temporal: <strong className="font-mono text-slate-900 dark:text-white">{aprobacionReciente.passwordTemporal}</strong>
+                  </span>
+                )}
+                {aprobacionReciente.geocodificada === false && (
+                  <Link href="/admin/instituciones" className="text-[#0066cc] dark:text-blue-400 font-semibold hover:underline ml-auto">
+                    Ubicar manualmente en Mapa →
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* KPIs */}
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/70 dark:border-slate-700/60 p-4 shadow-sm flex flex-col justify-between gap-3">
@@ -672,40 +726,40 @@ export default function AdminSolicitudes() {
               <div className="flex items-center gap-2 overflow-x-auto select-none pb-1">
                 <button
                   onClick={() => setFiltroEstado('pendiente')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroEstado === 'pendiente'
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40'
+                      ? 'border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-amber-700/80 dark:text-amber-300/80 hover:bg-amber-50/40 dark:hover:bg-amber-950/20'
                   }`}
                 >
                   Pendientes ({conteos.pendiente})
                 </button>
                 <button
                   onClick={() => setFiltroEstado('aprobada')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroEstado === 'aprobada'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                      ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-emerald-700/80 dark:text-emerald-300/80 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20'
                   }`}
                 >
                   Aprobadas ({conteos.aprobada})
                 </button>
                 <button
                   onClick={() => setFiltroEstado('rechazada')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroEstado === 'rechazada'
-                      ? 'bg-rose-600 text-white'
-                      : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40'
+                      ? 'border-rose-300 dark:border-rose-700 bg-rose-50/80 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-rose-700/80 dark:text-rose-300/80 hover:bg-rose-50/40 dark:hover:bg-rose-950/20'
                   }`}
                 >
                   Rechazadas ({conteos.rechazada})
                 </button>
                 <button
                   onClick={() => setFiltroEstado('todas')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroEstado === 'todas'
-                      ? 'bg-slate-900 dark:bg-blue-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      ? 'border-[#0066cc]/45 bg-blue-50/70 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                   }`}
                 >
                   Todas ({conteos.todas})

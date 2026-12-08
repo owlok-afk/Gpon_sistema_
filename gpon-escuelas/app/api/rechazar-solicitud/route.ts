@@ -15,15 +15,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
     }
 
-    const { data: perfil } = await supabaseUser
+    const { data: perfil } = await supabaseAdmin
       .from('profiles')
-      .select('role')
+      .select('role, activo')
       .eq('id', user.id)
       .single()
 
-    if (perfil?.role !== 'admin') {
+    if (!perfil || perfil.activo === false || perfil.role !== 'admin') {
       return NextResponse.json(
-        { error: 'Solo un administrador puede rechazar solicitudes.' },
+        { error: 'Solo un administrador activo puede rechazar solicitudes.' },
         { status: 403 }
       )
     }
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
 
     try {
       await enviarRechazo({
-        destinatario: solicitud.correo,
+        destinatario: String(solicitud.correo || '').trim().toLowerCase(),
         nombreInstitucion: solicitud.nombre_institucion,
         motivo: nota,
       })

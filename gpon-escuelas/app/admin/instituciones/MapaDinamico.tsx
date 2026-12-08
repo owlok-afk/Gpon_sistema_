@@ -266,7 +266,7 @@ export default function MapaDinamico({
             type="button"
             onClick={extraerDeLink}
             disabled={extrayendoLink || !linkMaps.trim()}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-xs font-semibold shadow-sm whitespace-nowrap"
+            className="gpon-btn-outline-emerald disabled:cursor-not-allowed whitespace-nowrap"
           >
             {extrayendoLink ? (
               <>

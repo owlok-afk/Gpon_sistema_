@@ -378,30 +378,30 @@ export default function AdminMapa() {
                   </button>
                   <button
                     onClick={() => setFiltroEstado('vinculada')}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold whitespace-nowrap transition-all ${
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                       filtroEstado === 'vinculada'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                        ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-emerald-700/80 dark:text-emerald-300/80 hover:bg-emerald-50/40'
                     }`}
                   >
                     Vinculadas ({conteos.vinculada})
                   </button>
                   <button
                     onClick={() => setFiltroEstado('en_proceso')}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold whitespace-nowrap transition-all ${
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                       filtroEstado === 'en_proceso'
-                        ? 'bg-amber-600 text-white'
-                        : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40'
+                        ? 'border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-amber-700/80 dark:text-amber-300/80 hover:bg-amber-50/40'
                     }`}
                   >
                     En proceso ({conteos.en_proceso})
                   </button>
                   <button
                     onClick={() => setFiltroEstado('no_vinculada')}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold whitespace-nowrap transition-all ${
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                       filtroEstado === 'no_vinculada'
-                        ? 'bg-slate-600 text-white'
-                        : 'bg-slate-50 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                        ? 'border-slate-400 dark:border-slate-500 bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-white'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
                     }`}
                   >
                     Sin vinc. ({conteos.no_vinculada})
@@ -573,7 +573,7 @@ export default function AdminMapa() {
                 {detalle.latitude && detalle.longitude && (
                   <button
                     onClick={() => abrirGoogleMaps(detalle.latitude!, detalle.longitude!)}
-                    className="flex-1 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-xs font-semibold flex items-center justify-center gap-2 shadow-sm"
+                    className="gpon-btn-outline-emerald flex-1"
                   >
                     <FontAwesomeIcon icon={faRoute} className="text-xs" />
                     Cómo llegar

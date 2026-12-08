@@ -484,45 +484,45 @@ function InstitucionesContent() {
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 onClick={() => setFiltroEstado('todas')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
                   filtroEstado === 'todas'
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                    ? 'border-[#0066cc]/45 bg-blue-50/70 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                 }`}
               >
                 Todas ({conteos.total})
               </button>
               <button
                 onClick={() => setFiltroEstado('vinculada')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 border ${
                   filtroEstado === 'vinculada'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                    ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20'
                 }`}
               >
-                <FontAwesomeIcon icon={faCheckCircle} className="text-[10px]" />
+                <FontAwesomeIcon icon={faCheckCircle} className="text-[10px] text-emerald-600 dark:text-emerald-400" />
                 Vinculadas ({conteos.vinculadas})
               </button>
               <button
                 onClick={() => setFiltroEstado('en_proceso')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 border ${
                   filtroEstado === 'en_proceso'
-                    ? 'bg-amber-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                    ? 'border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-50/40 dark:hover:bg-amber-950/20'
                 }`}
               >
-                <FontAwesomeIcon icon={faHourglassHalf} className="text-[10px]" />
+                <FontAwesomeIcon icon={faHourglassHalf} className="text-[10px] text-amber-600 dark:text-amber-400" />
                 En Proceso ({conteos.enProceso})
               </button>
               <button
                 onClick={() => setFiltroEstado('no_vinculada')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 border ${
                   filtroEstado === 'no_vinculada'
-                    ? 'bg-slate-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                    ? 'border-slate-400 dark:border-slate-500 bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-white'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                 }`}
               >
-                <FontAwesomeIcon icon={faInfoCircle} className="text-[10px]" />
+                <FontAwesomeIcon icon={faInfoCircle} className="text-[10px] text-slate-500 dark:text-slate-400" />
                 No Vinculadas ({conteos.noVinculadas})
               </button>
             </div>
@@ -913,7 +913,7 @@ function InstitucionesContent() {
                 type="button"
                 disabled={guardando}
                 onClick={confirmarEliminar}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs shadow-sm disabled:opacity-60 transition-colors cursor-pointer"
+                className="gpon-btn-outline-danger flex-1 py-2.5"
               >
                 {guardando ? 'Eliminando...' : 'Sí, eliminar'}
               </button>

@@ -63,7 +63,7 @@ export default function AdminHeader({
               value={searchValue || ''}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full pl-3.5 pr-10 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-1 focus:ring-slate-400 transition-all"
+              className="w-full pl-3.5 pr-10 py-2 bg-slate-50/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 border-b-[1.5px] border-b-slate-300/80 dark:border-b-slate-600 rounded-xl text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[#0066cc] focus:border-b-[#0066cc] focus:ring-3 focus:ring-[#0066cc]/10 transition-all"
             />
             <FontAwesomeIcon
               icon={faSearch}

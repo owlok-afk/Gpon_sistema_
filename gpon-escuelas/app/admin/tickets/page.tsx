@@ -952,7 +952,7 @@ export default function AdminTickets() {
           actionButton={
             <button
               onClick={() => setMostrarCrear(true)}
-              className="inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 active:scale-[0.99] transition-all shadow-sm cursor-pointer"
+              className="gpon-btn-outline-blue"
             >
               <FontAwesomeIcon icon={faPlus} className="text-xs" />
               <span>Nueva incidencia</span>
@@ -1046,30 +1046,30 @@ export default function AdminTickets() {
               <div className="flex items-center gap-2 overflow-x-auto select-none pb-1 touch-pan-x">
                 <button
                   onClick={() => { setFiltroTipo('todos'); setFiltroEstado('todos') }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroTipo === 'todos' && filtroEstado === 'todos'
-                      ? 'bg-[#0066cc] text-white'
-                      : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      ? 'border-[#0066cc]/45 bg-blue-50/70 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                   }`}
                 >
                   Todos ({conteos.total})
                 </button>
                 <button
                   onClick={() => { setFiltroTipo('incidencia'); setFiltroEstado('todos') }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroTipo === 'incidencia' && filtroEstado === 'todos'
-                      ? 'bg-rose-600 text-white'
-                      : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40'
+                      ? 'border-rose-300 dark:border-rose-700 bg-rose-50/80 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-rose-700/80 dark:text-rose-300/80 hover:bg-rose-50/50 dark:hover:bg-rose-950/30'
                   }`}
                 >
                   Incidencias ({conteos.incidencias})
                 </button>
                 <button
                   onClick={() => { setFiltroTipo('mantenimiento'); setFiltroEstado('todos') }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroTipo === 'mantenimiento' && filtroEstado === 'todos'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40'
+                      ? 'border-[#0066cc]/45 bg-blue-50/70 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-blue-700/80 dark:text-blue-300/80 hover:bg-blue-50/50 dark:hover:bg-blue-950/30'
                   }`}
                 >
                   Mantenimientos ({conteos.mantenimientos})
@@ -1077,20 +1077,20 @@ export default function AdminTickets() {
                 <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1"></div>
                 <button
                   onClick={() => { setFiltroTipo('todos'); setFiltroEstado('abierto') }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroEstado === 'abierto'
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40'
+                      ? 'border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-amber-700/80 dark:text-amber-300/80 hover:bg-amber-50/50 dark:hover:bg-amber-950/30'
                   }`}
                 >
                   Abiertos
                 </button>
                 <button
                   onClick={() => { setFiltroTipo('todos'); setFiltroEstado('resuelto') }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroEstado === 'resuelto'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                      ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-emerald-700/80 dark:text-emerald-300/80 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30'
                   }`}
                 >
                   Resueltos

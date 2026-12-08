@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabaseServer'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { enviarCredenciales } from '@/lib/email'
+import { geocodificarMejorResultado } from '@/lib/geocoding'
 
 function generarPasswordTemporal(): string {
   const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
@@ -28,15 +29,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
     }
 
-    const { data: perfil } = await supabaseUser
+    const { data: perfil } = await supabaseAdmin
       .from('profiles')
-      .select('role')
+      .select('role, activo')
       .eq('id', user.id)
       .single()
 
-    if (perfil?.role !== 'admin') {
+    if (!perfil || perfil.activo === false || perfil.role !== 'admin') {
       return NextResponse.json(
-        { error: 'Solo un administrador puede aprobar solicitudes.' },
+        { error: 'Solo un administrador activo puede aprobar solicitudes.' },
         { status: 403 }
       )
     }
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
     }
 
     const correoNormalizado = String(solicitud.correo || '').trim().toLowerCase()
+    const cctNormalizado = String(solicitud.cct || '').trim().toUpperCase()
 
     const { data: perfilExistenteCorreo } = await supabaseAdmin
       .from('profiles')
@@ -77,6 +79,21 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: 'Ya existe una cuenta con ese correo en el sistema.' },
         { status: 400 }
+      )
+    }
+
+    const { data: instExistente } = await supabaseAdmin
+      .from('instituciones')
+      .select('*')
+      .eq('cct', cctNormalizado)
+      .maybeSingle()
+
+    if (instExistente && instExistente.profile_id) {
+      return NextResponse.json(
+        {
+          error: `La institución con CCT ${cctNormalizado} ya está vinculada a otro usuario. Verifica en Instituciones antes de aprobar.`,
+        },
+        { status: 409 }
       )
     }
 
@@ -107,47 +124,81 @@ export async function POST(request: Request) {
 
     const nuevoUserId = authData.user.id
 
-    const { data: perfilExistente } = await supabaseAdmin
-      .from('profiles')
-      .select('id')
-      .eq('id', nuevoUserId)
-      .single()
-
-    if (!perfilExistente) {
-      await supabaseAdmin.from('profiles').insert({
+    const { error: errPerfil } = await supabaseAdmin.from('profiles').upsert(
+      {
         id: nuevoUserId,
-        email: solicitud.correo,
+        email: correoNormalizado,
         full_name: solicitud.director || solicitud.nombre_institucion,
         role: 'escuela',
-      })
+        telefono: solicitud.telefono || null,
+        activo: true,
+      },
+      { onConflict: 'id' }
+    )
+
+    if (errPerfil) {
+      console.error('[aprobar] Error guardando perfil:', errPerfil)
+      await supabaseAdmin.auth.admin.deleteUser(nuevoUserId)
+      return NextResponse.json(
+        { error: 'Error al crear el perfil de usuario: ' + errPerfil.message },
+        { status: 500 }
+      )
     }
 
-    const cctNormalizado = (solicitud.cct || '').toUpperCase().trim()
-
-    const { data: instExistente } = await supabaseAdmin
-      .from('instituciones')
-      .select('*')
-      .eq('cct', cctNormalizado)
-      .maybeSingle()
+    // Intentar obtener coordenadas GPS automáticamente si la escuela aún no las tiene
+    const coordenadasAuto =
+      (!instExistente?.latitude || !instExistente?.longitude) && solicitud.domicilio
+        ? await geocodificarMejorResultado(solicitud.domicilio)
+        : null
 
     let institucionId: number
+    let geocodificada = Boolean(instExistente?.latitude && instExistente?.longitude)
 
     if (instExistente) {
+      const updateInst: Record<string, unknown> = {
+        profile_id: nuevoUserId,
+        estado_vinculacion: 'vinculada',
+        fecha_solicitud: solicitud.created_at,
+        fecha_vinculacion: new Date().toISOString(),
+        correo: correoNormalizado,
+        nombre: instExistente.nombre || solicitud.nombre_institucion,
+        domicilio: instExistente.domicilio || solicitud.domicilio || null,
+        director: instExistente.director || solicitud.director || null,
+        telefono: instExistente.telefono || solicitud.telefono || null,
+        matricula: instExistente.matricula ?? solicitud.matricula ?? null,
+        año_ejecucion: instExistente.año_ejecucion ?? solicitud.año_ejecucion ?? null,
+        presidente_asociacion:
+          instExistente.presidente_asociacion || solicitud.presidente_asociacion || null,
+        telefono_asociacion:
+          instExistente.telefono_asociacion || solicitud.telefono_asociacion || null,
+        ciclo_escolar: instExistente.ciclo_escolar || solicitud.ciclo_escolar || null,
+        zona_escolar: instExistente.zona_escolar || solicitud.zona_escolar || null,
+        turno: instExistente.turno || solicitud.turno || null,
+      }
+
+      if (coordenadasAuto && (!instExistente.latitude || !instExistente.longitude)) {
+        updateInst.latitude = coordenadasAuto.lat
+        updateInst.longitude = coordenadasAuto.lng
+        geocodificada = true
+      }
+
       const { error: errUpd } = await supabaseAdmin
         .from('instituciones')
-        .update({
-          profile_id: nuevoUserId,
-          estado_vinculacion: 'vinculada',
-          fecha_solicitud: solicitud.created_at,
-          fecha_vinculacion: new Date().toISOString(),
-        })
+        .update(updateInst)
         .eq('id', instExistente.id)
 
       if (errUpd) {
         console.error('[aprobar] Error actualizando institución:', errUpd)
+        await supabaseAdmin.auth.admin.deleteUser(nuevoUserId)
+        return NextResponse.json(
+          { error: 'Error al vincular la institución existente: ' + errUpd.message },
+          { status: 500 }
+        )
       }
       institucionId = instExistente.id
     } else {
+      if (coordenadasAuto) geocodificada = true
+
       const { data: instNueva, error: errIns } = await supabaseAdmin
         .from('instituciones')
         .insert({
@@ -157,13 +208,15 @@ export async function POST(request: Request) {
           cct: cctNormalizado,
           director: solicitud.director,
           telefono: solicitud.telefono,
-          correo: solicitud.correo,
+          correo: correoNormalizado,
           año_ejecucion: solicitud.año_ejecucion,
           presidente_asociacion: solicitud.presidente_asociacion,
           telefono_asociacion: solicitud.telefono_asociacion,
           ciclo_escolar: solicitud.ciclo_escolar,
           zona_escolar: solicitud.zona_escolar,
           turno: solicitud.turno,
+          latitude: coordenadasAuto?.lat ?? null,
+          longitude: coordenadasAuto?.lng ?? null,
           profile_id: nuevoUserId,
           estado_vinculacion: 'vinculada',
           fecha_solicitud: solicitud.created_at,
@@ -197,9 +250,9 @@ export async function POST(request: Request) {
 
     try {
       await enviarCredenciales({
-        destinatario: solicitud.correo,
+        destinatario: correoNormalizado,
         nombreInstitucion: solicitud.nombre_institucion,
-        correoAcceso: solicitud.correo,
+        correoAcceso: correoNormalizado,
         passwordTemporal,
       })
     } catch (errCorreo) {
@@ -207,16 +260,20 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         aviso:
-          'La solicitud fue aprobada, pero no se pudo enviar el correo. Revisa la configuración SMTP.',
+          'La solicitud fue aprobada, pero no se pudo enviar el correo. Entrega las credenciales manualmente o revisa SMTP.',
+        correoAcceso: correoNormalizado,
         passwordTemporal,
         institucionId,
+        geocodificada,
       })
     }
 
     return NextResponse.json({
       ok: true,
+      correoAcceso: correoNormalizado,
       passwordTemporal,
       institucionId,
+      geocodificada,
     })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Error interno'

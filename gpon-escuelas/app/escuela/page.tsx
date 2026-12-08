@@ -816,7 +816,7 @@ export default function EscuelaDashboard() {
               <a
                 href="/escuela"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-blue-50 text-[#0066cc] font-semibold border border-blue-100 transition-all"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-blue-50/70 text-[#0066cc] font-semibold border border-[#0066cc]/20 border-l-3 border-l-[#0066cc] transition-all"
               >
                 <svg className="w-4 h-4 text-[#0066cc]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -877,7 +877,7 @@ export default function EscuelaDashboard() {
 
         <div className="p-4 border-t border-slate-100 bg-white flex flex-col gap-3.5">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-[#0066cc] text-white font-bold text-sm flex items-center justify-center flex-shrink-0 shadow-sm">
+            <div className="w-9 h-9 rounded-full bg-blue-50 border border-[#0066cc]/25 text-[#0066cc] font-bold text-xs flex items-center justify-center flex-shrink-0">
               {iniciales}
             </div>
             <div className="flex flex-col min-w-0">
@@ -919,7 +919,7 @@ export default function EscuelaDashboard() {
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar folio, reporte..."
-                className="w-full pl-3.5 pr-9 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-slate-400 focus:border-slate-400 transition-all"
+                className="w-full pl-3.5 pr-9 py-2 bg-slate-50/80 border border-slate-200/80 border-b-[1.5px] border-b-slate-300/80 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#0066cc] focus:border-b-[#0066cc] focus:ring-3 focus:ring-[#0066cc]/10 transition-all"
               />
               {busqueda ? (
                 <button
@@ -942,7 +942,7 @@ export default function EscuelaDashboard() {
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <button
               onClick={() => setMostrarReportar(true)}
-              className="px-2.5 sm:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 active:scale-[0.99] transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+              className="gpon-btn-outline-amber px-2.5 sm:px-4"
             >
               <FontAwesomeIcon icon={faExclamationTriangle} className="text-[10px]" />
               <span className="hidden sm:inline">Reportar Falla</span>
@@ -950,7 +950,7 @@ export default function EscuelaDashboard() {
             </button>
             <div className="h-5 w-px bg-slate-200 mx-0.5 sm:mx-1 hidden xs:block"></div>
             <div className="flex items-center gap-2.5 pl-0.5 sm:pl-1">
-              <div className="w-8 h-8 rounded-full bg-[#0066cc] flex items-center justify-center font-semibold text-xs text-white shadow-sm flex-shrink-0">
+              <div className="w-8 h-8 rounded-full bg-blue-50 border border-[#0066cc]/25 flex items-center justify-center font-semibold text-xs text-[#0066cc] flex-shrink-0">
                 {iniciales}
               </div>
               <div className="hidden md:flex flex-col text-left">
@@ -1119,7 +1119,7 @@ export default function EscuelaDashboard() {
                           {!termino && (
                             <button
                               onClick={() => setMostrarReportar(true)}
-                              className="mt-3 px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 text-xs font-semibold"
+                              className="gpon-btn-outline-amber mt-3"
                             >
                               Reportar primera falla
                             </button>
@@ -1223,7 +1223,7 @@ export default function EscuelaDashboard() {
                 </div>
                 <button
                   onClick={() => setMostrarNuevoReporte(true)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 transition-all shadow-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                  className="gpon-btn-outline-blue shrink-0"
                 >
                   <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
                   Nuevo Reporte Semestral

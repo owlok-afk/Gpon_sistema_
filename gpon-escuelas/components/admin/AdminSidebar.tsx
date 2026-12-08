@@ -303,18 +303,18 @@ export default function AdminSidebar({
                     onClick={() => onCloseMobile?.()}
                     className={`flex items-center justify-between px-3 py-2 rounded-xl transition-all ${
                       isActive
-                        ? 'bg-sky-50 dark:bg-sky-950/40 text-blue-600 dark:text-blue-400 font-semibold border border-sky-100 dark:border-sky-900 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 font-medium'
+                        ? 'bg-blue-50/70 dark:bg-blue-950/35 text-[#0066cc] dark:text-blue-400 font-semibold border border-[#0066cc]/20 dark:border-blue-800/70 border-l-3 border-l-[#0066cc]'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50/90 dark:hover:bg-slate-800 font-medium border border-transparent'
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
-                      <span className={isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}>
+                      <span className={isActive ? 'text-[#0066cc] dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}>
                         {item.icon}
                       </span>
                       <span>{item.nombre}</span>
                     </span>
                     {item.badge !== null && item.badge > 0 && (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
+                      <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold border border-amber-300/80 dark:border-amber-700/70 bg-amber-50/70 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 tabular-nums">
                         {item.badge}
                       </span>
                     )}
@@ -329,7 +329,7 @@ export default function AdminSidebar({
       {/* FOOTER PROFILE */}
       <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col gap-3.5">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center flex-shrink-0 shadow-sm">
+          <div className="w-9 h-9 rounded-full bg-blue-50 dark:bg-blue-950/50 border border-[#0066cc]/25 text-[#0066cc] dark:text-blue-300 font-bold text-xs flex items-center justify-center flex-shrink-0">
             {iniciales}
           </div>
           <div className="flex flex-col min-w-0">

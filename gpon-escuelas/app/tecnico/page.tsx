@@ -249,14 +249,14 @@ export default function TecnicoDashboardPage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setModalValidarAcceso(true)}
-                className="inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition-all shadow-sm cursor-pointer"
+                className="gpon-btn-outline-emerald"
               >
                 <FontAwesomeIcon icon={faKey} className="text-xs" />
                 <span>Validar Acceso (Código / QR)</span>
               </button>
               <Link
                 href="/admin/tickets"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 active:scale-[0.99] transition-all shadow-sm"
+                className="hidden sm:gpon-btn-outline-blue"
               >
                 <FontAwesomeIcon icon={faPlus} className="text-xs" />
                 <span>Mis Tickets y Reportes</span>
@@ -268,7 +268,7 @@ export default function TecnicoDashboardPage() {
         {/* CONTENIDO PRINCIPAL */}
         <main className="p-4 md:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6">
           {/* BANNER TÉCNICO EN AZUL */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#08296c] via-[#0948a4] to-[#0066cc] text-white p-5 md:p-7 shadow-lg border border-blue-400/30">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#071836] via-[#0a2f70] to-[#005bb5] text-white p-5 md:p-7 shadow-md border border-blue-400/20">
             <div className="absolute -right-16 -top-20 w-96 h-96 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
             <div className="absolute right-32 -bottom-24 w-72 h-72 rounded-full bg-sky-400/20 blur-xl pointer-events-none"></div>
 
@@ -467,40 +467,40 @@ export default function TecnicoDashboardPage() {
               <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 <button
                   onClick={() => setFiltroEstado('pendientes')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
                     filtroEstado === 'pendientes'
-                      ? 'bg-[#0066cc] text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                      ? 'border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                   }`}
                 >
                   Pendientes ({kpis.activos})
                 </button>
                 <button
                   onClick={() => setFiltroEstado('en_curso')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
                     filtroEstado === 'en_curso'
-                      ? 'bg-[#0066cc] text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                      ? 'border-[#0066cc]/45 bg-blue-50/70 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                   }`}
                 >
                   En Ruta / Sitio ({kpis.enProceso})
                 </button>
                 <button
                   onClick={() => setFiltroEstado('resueltos')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
                     filtroEstado === 'resueltos'
-                      ? 'bg-[#0066cc] text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                      ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                   }`}
                 >
                   Resueltos ({kpis.resueltos})
                 </button>
                 <button
                   onClick={() => setFiltroEstado('todos')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
                     filtroEstado === 'todos'
-                      ? 'bg-[#0066cc] text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                      ? 'border-slate-400 dark:border-slate-500 bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-white'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                   }`}
                 >
                   Todos mis casos ({kpis.total})

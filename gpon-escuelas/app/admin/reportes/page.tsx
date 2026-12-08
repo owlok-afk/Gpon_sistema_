@@ -258,30 +258,30 @@ export default function AdminReportesPage() {
               <div className="flex items-center gap-2 overflow-x-auto select-none pb-1">
                 <button
                   onClick={() => setFiltroPeriodo('todos')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroPeriodo === 'todos'
-                      ? 'bg-[#0066cc] text-white'
-                      : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      ? 'border-[#0066cc]/45 bg-blue-50/70 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                   }`}
                 >
                   Todos los periodos ({conteos.total})
                 </button>
                 <button
                   onClick={() => setFiltroPeriodo('semestre_1')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroPeriodo === 'semestre_1'
-                      ? 'bg-sky-600 text-white'
-                      : 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/40'
+                      ? 'border-sky-300 dark:border-sky-700 bg-sky-50/80 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sky-700/80 dark:text-sky-300/80 hover:bg-sky-50/40 dark:hover:bg-sky-950/20'
                   }`}
                 >
                   Semestre 1: Ago – Ene ({conteos.semestre1})
                 </button>
                 <button
                   onClick={() => setFiltroPeriodo('semestre_2')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
                     filtroPeriodo === 'semestre_2'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40'
+                      ? 'border-indigo-300 dark:border-indigo-700 bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-indigo-700/80 dark:text-indigo-300/80 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20'
                   }`}
                 >
                   Semestre 2: Feb – Jul ({conteos.semestre2})

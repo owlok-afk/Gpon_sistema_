@@ -282,10 +282,10 @@ export default function MapaDashboardEdomex({
         <span className="text-[11px] font-medium text-slate-400 shrink-0">Filtrar:</span>
         <button
           onClick={() => setFiltroEstado('todos')}
-          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${
+          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer border ${
             filtroEstado === 'todos'
-              ? 'bg-[#0066cc] text-white shadow-xs'
-              : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+              ? 'border-[#0066cc]/45 bg-blue-50/70 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300'
+              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
           }`}
         >
           Ubicadas ({stats.ubicadas})
@@ -293,10 +293,10 @@ export default function MapaDashboardEdomex({
 
         <button
           onClick={() => setFiltroEstado('vinculada')}
-          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
+          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
             filtroEstado === 'vinculada'
-              ? 'bg-emerald-600 text-white shadow-xs'
-              : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 hover:bg-emerald-100'
+              ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-emerald-700/80 dark:text-emerald-300/80 hover:bg-emerald-50/40'
           }`}
         >
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -305,10 +305,10 @@ export default function MapaDashboardEdomex({
 
         <button
           onClick={() => setFiltroEstado('en_proceso')}
-          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
+          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
             filtroEstado === 'en_proceso'
-              ? 'bg-amber-500 text-white shadow-xs'
-              : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/60 hover:bg-amber-100'
+              ? 'border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
+              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-amber-700/80 dark:text-amber-300/80 hover:bg-amber-50/40'
           }`}
         >
           <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
@@ -317,10 +317,10 @@ export default function MapaDashboardEdomex({
 
         <button
           onClick={() => setFiltroEstado('no_vinculada')}
-          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
+          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
             filtroEstado === 'no_vinculada'
-              ? 'bg-slate-600 text-white shadow-xs'
-              : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+              ? 'border-slate-400 dark:border-slate-500 bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-white'
+              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
           }`}
         >
           <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
