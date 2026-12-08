@@ -96,6 +96,7 @@ export default function AdminUsuariosPage() {
   const [nuevoEspecialidad, setNuevoEspecialidad] = useState('')
 
   // Formulario Editar
+  const [editEmail, setEditEmail] = useState('')
   const [editNombre, setEditNombre] = useState('')
   const [editRol, setEditRol] = useState<Rol>('escuela')
   const [editTelefono, setEditTelefono] = useState('')
@@ -265,6 +266,7 @@ export default function AdminUsuariosPage() {
 
   function abrirEditar(u: UsuarioConInst) {
     setUsuarioEditando(u)
+    setEditEmail(u.email || '')
     setEditNombre(u.full_name || '')
     setEditRol(u.role)
     setEditTelefono(u.telefono || '')
@@ -282,6 +284,7 @@ export default function AdminUsuariosPage() {
 
     try {
       const payload: Record<string, unknown> = {
+        email: editEmail.trim().toLowerCase(),
         full_name: editNombre,
         role: editRol,
         telefono: editTelefono || null,
@@ -450,7 +453,7 @@ export default function AdminUsuariosPage() {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full min-w-0">
         <AdminHeader
           profile={profile}
           onToggleMobileMenu={() => setMobileMenuOpen(true)}
@@ -489,7 +492,7 @@ export default function AdminUsuariosPage() {
           </div>
 
           {/* KPIS DE USUARIOS */}
-          <section className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/70 dark:border-slate-700 p-4 shadow-sm flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Usuarios</span>
@@ -1191,6 +1194,8 @@ export default function AdminUsuariosPage() {
                     </label>
                     <input
                       type="email"
+                      name="nuevo-usuario-correo"
+                      autoComplete="off"
                       required
                       value={nuevoEmail}
                       onChange={(e) => setNuevoEmail(e.target.value)}
@@ -1210,7 +1215,9 @@ export default function AdminUsuariosPage() {
                       {nuevoRol === 'tecnico' ? 'Teléfono / WhatsApp de campo *' : 'Teléfono de contacto'}
                     </label>
                     <input
-                      type="text"
+                      type="tel"
+                      name="nuevo-usuario-telefono"
+                      autoComplete="off"
                       required={nuevoRol === 'tecnico'}
                       value={nuevoTelefono}
                       onChange={(e) => setNuevoTelefono(e.target.value)}
@@ -1237,6 +1244,8 @@ export default function AdminUsuariosPage() {
                   <div className="relative">
                     <input
                       type={verPasswordCrear ? 'text' : 'password'}
+                      name="nuevo-usuario-password"
+                      autoComplete="new-password"
                       required
                       value={nuevoPassword}
                       onChange={(e) => setNuevoPassword(e.target.value)}
@@ -1313,7 +1322,7 @@ export default function AdminUsuariosPage() {
               </button>
             </div>
 
-            <form onSubmit={handleEditarUsuario} className="p-5 flex flex-col gap-4 text-xs overflow-y-auto">
+            <form onSubmit={handleEditarUsuario} autoComplete="off" className="p-5 flex flex-col gap-4 text-xs overflow-y-auto">
               {errorEdit && (
                 <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300">
                   {errorEdit}
@@ -1321,14 +1330,17 @@ export default function AdminUsuariosPage() {
               )}
 
               <div>
-                <label className="block font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                  Correo electrónico (cuenta no editable)
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Correo electrónico *
                 </label>
                 <input
                   type="email"
-                  disabled
-                  value={usuarioEditando.email}
-                  className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-500 dark:text-slate-400 cursor-not-allowed font-mono"
+                  name="editar-usuario-correo"
+                  autoComplete="off"
+                  required
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
                 />
               </div>
 
@@ -1338,6 +1350,8 @@ export default function AdminUsuariosPage() {
                 </label>
                 <input
                   type="text"
+                  name="editar-usuario-nombre"
+                  autoComplete="off"
                   required
                   value={editNombre}
                   onChange={(e) => setEditNombre(e.target.value)}
@@ -1366,7 +1380,9 @@ export default function AdminUsuariosPage() {
                     Teléfono
                   </label>
                   <input
-                    type="text"
+                    type="tel"
+                    name="editar-usuario-telefono"
+                    autoComplete="off"
                     value={editTelefono}
                     onChange={(e) => setEditTelefono(e.target.value)}
                     placeholder="712-123-4567"
@@ -1415,6 +1431,8 @@ export default function AdminUsuariosPage() {
                 <div className="relative">
                   <input
                     type={verPasswordEdit ? 'text' : 'password'}
+                    name="editar-usuario-password"
+                    autoComplete="new-password"
                     value={editPassword}
                     onChange={(e) => setEditPassword(e.target.value)}
                     placeholder="Dejar en blanco para mantener la actual"

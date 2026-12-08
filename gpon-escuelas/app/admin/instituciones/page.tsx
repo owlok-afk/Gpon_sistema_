@@ -399,12 +399,12 @@ function InstitucionesContent() {
               className="self-start md:self-auto px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all shadow-sm flex items-center gap-2 cursor-pointer"
             >
               <FontAwesomeIcon icon={faPlus} />
-              + Añadir Nueva Escuela
+              Añadir Nueva Escuela
             </button>
           </div>
 
           {/* KPIS */}
-          <section className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/70 dark:border-slate-700 p-4 shadow-sm flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Escuelas</span>
@@ -691,7 +691,7 @@ function InstitucionesContent() {
               </button>
             </div>
 
-            <form onSubmit={handleGuardarEscuela} className="p-4 md:p-5 overflow-y-auto space-y-4 text-xs">
+            <form onSubmit={handleGuardarEscuela} autoComplete="off" className="p-4 md:p-5 overflow-y-auto space-y-4 text-xs">
               {errorForm && (
                 <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300">
                   {errorForm}
@@ -757,7 +757,9 @@ function InstitucionesContent() {
                     Teléfono
                   </label>
                   <input
-                    type="text"
+                    type="tel"
+                    name="institucion-telefono"
+                    autoComplete="off"
                     value={formTelefono}
                     onChange={(e) => setFormTelefono(e.target.value)}
                     placeholder="712-123-4567"
@@ -771,6 +773,8 @@ function InstitucionesContent() {
                   </label>
                   <input
                     type="email"
+                    name="institucion-correo"
+                    autoComplete="off"
                     value={formCorreo}
                     onChange={(e) => setFormCorreo(e.target.value)}
                     placeholder="escuela@edomex.gob.mx"

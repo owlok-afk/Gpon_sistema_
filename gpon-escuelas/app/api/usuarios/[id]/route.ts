@@ -37,10 +37,45 @@ export async function PATCH(
     }
 
     const body = await request.json()
-    const { full_name, role, telefono, activo, password, institucionId } = body
+    const { email, full_name, role, telefono, activo, password, institucionId } = body
 
     const updateFields: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
+    }
+
+    let correoNuevoNormalizado: string | null = null
+    if (email !== undefined) {
+      const correoLimpio = String(email).trim().toLowerCase()
+      if (!correoLimpio || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
+        return NextResponse.json(
+          { error: 'El correo electrónico no tiene un formato válido.' },
+          { status: 400 }
+        )
+      }
+
+      const { data: usuarioActual } = await supabaseAdmin
+        .from('profiles')
+        .select('email')
+        .eq('id', id)
+        .single()
+
+      if (usuarioActual && usuarioActual.email.toLowerCase() !== correoLimpio) {
+        const { data: yaExiste } = await supabaseAdmin
+          .from('profiles')
+          .select('id')
+          .eq('email', correoLimpio)
+          .neq('id', id)
+          .maybeSingle()
+
+        if (yaExiste) {
+          return NextResponse.json(
+            { error: 'Ya existe otro usuario registrado con ese correo electrónico.' },
+            { status: 400 }
+          )
+        }
+        correoNuevoNormalizado = correoLimpio
+        updateFields.email = correoLimpio
+      }
     }
 
     if (full_name !== undefined) updateFields.full_name = full_name.trim()
@@ -51,6 +86,21 @@ export async function PATCH(
       updateFields.telefono = telefono ? telefono.trim() : null
     }
     if (activo !== undefined) updateFields.activo = !!activo
+
+    // Si cambió el correo, actualizar primero en Supabase Auth
+    if (correoNuevoNormalizado) {
+      const { error: errEmailAuth } = await supabaseAdmin.auth.admin.updateUserById(id, {
+        email: correoNuevoNormalizado,
+        email_confirm: true,
+      })
+      if (errEmailAuth) {
+        console.error('[usuarios/[id] PATCH] Error actualizando correo en auth:', errEmailAuth)
+        return NextResponse.json(
+          { error: 'No se pudo actualizar el correo en autenticación: ' + errEmailAuth.message },
+          { status: 400 }
+        )
+      }
+    }
 
     // Actualizar en tabla profiles
     const { data: updatedProfile, error: errUpdate } = await supabaseAdmin
@@ -63,6 +113,14 @@ export async function PATCH(
     if (errUpdate) {
       console.error('[usuarios/[id] PATCH] Error actualizando perfil:', errUpdate)
       return NextResponse.json({ error: errUpdate.message }, { status: 500 })
+    }
+
+    // Si cambió el correo y tiene institución vinculada, sincronizar correo en instituciones
+    if (correoNuevoNormalizado) {
+      await supabaseAdmin
+        .from('instituciones')
+        .update({ correo: correoNuevoNormalizado, updated_at: new Date().toISOString() })
+        .eq('profile_id', id)
     }
 
     // Si se especificó cambio de institución vinculada

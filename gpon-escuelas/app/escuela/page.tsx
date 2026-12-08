@@ -714,7 +714,7 @@ export default function EscuelaDashboard() {
   }, [reportesUso, termino])
 
   return (
-    <div className="h-full font-sans text-slate-800 bg-[#f8fafc] antialiased flex selection:bg-sky-100 selection:text-sky-900">
+    <div className="min-h-screen font-sans text-slate-800 bg-[#f8fafc] antialiased flex selection:bg-sky-100 selection:text-sky-900">
 
       {/* BACKDROP MÓVIL */}
       {mobileMenuOpen && (

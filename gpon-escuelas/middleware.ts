@@ -51,12 +51,12 @@ export async function middleware(request: NextRequest) {
       .eq('id', user.id)
       .single()
 
-    if (profile?.activo === false) {
+    // Si la cuenta está desactivada o no tiene perfil válido, cerrar sesión sin causar bucle de redirección
+    if (!profile || !['admin', 'tecnico', 'escuela'].includes(profile.role) || profile.activo === false) {
       await supabase.auth.signOut()
       if (path !== '/login') {
-        const resRedirect = NextResponse.redirect(
-          new URL('/login?error=cuenta_desactivada', request.url)
-        )
+        const reason = profile?.activo === false ? '?error=cuenta_desactivada' : ''
+        const resRedirect = NextResponse.redirect(new URL(`/login${reason}`, request.url))
         response.cookies.getAll().forEach((c) => {
           resRedirect.cookies.set(c.name, c.value, c)
         })
@@ -65,7 +65,7 @@ export async function middleware(request: NextRequest) {
       return response
     }
 
-    const role = profile?.role
+    const role = profile.role
     const homePorRol =
       role === 'escuela' ? '/escuela' : role === 'tecnico' ? '/tecnico' : '/admin'
 
@@ -82,15 +82,11 @@ export async function middleware(request: NextRequest) {
         if (!permitida) {
           return NextResponse.redirect(new URL('/tecnico', request.url))
         }
-      } else if (role !== 'admin') {
-        return NextResponse.redirect(new URL('/login', request.url))
       }
     }
 
-    if (path.startsWith('/tecnico')) {
-      if (role !== 'tecnico' && role !== 'admin') {
-        return NextResponse.redirect(new URL(homePorRol, request.url))
-      }
+    if (path.startsWith('/tecnico') && role === 'escuela') {
+      return NextResponse.redirect(new URL('/escuela', request.url))
     }
 
     if (path.startsWith('/escuela') && role !== 'escuela') {
