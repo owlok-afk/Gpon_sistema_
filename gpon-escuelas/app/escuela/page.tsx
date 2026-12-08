@@ -661,32 +661,6 @@ export default function EscuelaDashboard() {
     router.refresh()
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-[#f8fafc]">
-        <div className="text-center">
-          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-          <p className="text-slate-500 text-sm">Cargando panel del plantel...</p>
-        </div>
-      </div>
-    )
-  }
-
-  const iniciales = (profile?.full_name || profile?.email || 'ES')
-    .split(' ')
-    .map((s) => s[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-
-  const estado = institucion?.estado_vinculacion || 'no_vinculada'
-  const estaVinculada = estado === 'vinculada'
-
-  const ticketsAbiertos = tickets.filter(
-    (t) => !['resuelto', 'cancelado'].includes(t.estado)
-  ).length
-  const ticketsResueltos = tickets.filter((t) => t.estado === 'resuelto').length
-
   const termino = busqueda.trim().toLowerCase()
   const ticketsFiltrados = useMemo(() => {
     if (!termino) return tickets
@@ -712,6 +686,32 @@ export default function EscuelaDashboard() {
       )
     })
   }, [reportesUso, termino])
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-[#f8fafc]">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+          <p className="text-slate-500 text-sm">Cargando panel del plantel...</p>
+        </div>
+      </div>
+    )
+  }
+
+  const iniciales = (profile?.full_name || profile?.email || 'ES')
+    .split(' ')
+    .map((s) => s[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+
+  const estado = institucion?.estado_vinculacion || 'no_vinculada'
+  const estaVinculada = estado === 'vinculada'
+
+  const ticketsAbiertos = tickets.filter(
+    (t) => !['resuelto', 'cancelado'].includes(t.estado)
+  ).length
+  const ticketsResueltos = tickets.filter((t) => t.estado === 'resuelto').length
 
   return (
     <div className="min-h-screen font-sans text-slate-800 bg-[#f8fafc] antialiased flex selection:bg-sky-100 selection:text-sky-900">
