@@ -245,7 +245,7 @@ export default function ModalNuevoReporteUso({
         </div>
 
         {/* Formulario */}
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
           {error && (
             <div className="gpon-alert-error">
               {error}

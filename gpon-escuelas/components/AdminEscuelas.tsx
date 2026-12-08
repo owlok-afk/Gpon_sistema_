@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, Marker, useMap, Popup, useMapEvents } from 're
 import L, { LatLngExpression } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { supabase } from '@/lib/supabase'
+import { useSystemAlert } from '@/components/ui/AlertProvider'
 
 // Font Awesome
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -215,6 +216,7 @@ function FormularioEscuela({
   })
   const [lat, setLat] = useState<string>('')
   const [lng, setLng] = useState<string>('')
+  const { showAlert } = useSystemAlert()
 
   useEffect(() => {
     if (escuela) {
@@ -262,12 +264,12 @@ function FormularioEscuela({
     e.preventDefault()
     
     if (!formData.nombre) {
-      alert('El nombre es obligatorio')
+      showAlert('El nombre de la escuela es obligatorio.', 'warning')
       return
     }
 
     if (!posicion) {
-      alert('Debes seleccionar una ubicación en el mapa')
+      showAlert('Debes seleccionar una ubicación en el mapa.', 'warning')
       return
     }
 
@@ -458,6 +460,7 @@ function FormularioEscuela({
 // ====================== COMPONENTE PRINCIPAL ADMIN ======================
 
 export default function AdminEscuelas() {
+  const { showAlert, confirmar } = useSystemAlert()
   const [escuelas, setEscuelas] = useState<Escuela[]>([])
   const [loading, setLoading] = useState(true)
   const [escuelaSeleccionada, setEscuelaSeleccionada] = useState<Escuela | null>(null)
@@ -481,7 +484,7 @@ export default function AdminEscuelas() {
       setEscuelas(data || [])
     } catch (error) {
       console.error('Error:', error)
-      alert('Error al cargar las escuelas')
+      showAlert('Error al cargar las escuelas.', 'error')
     } finally {
       setLoading(false)
     }
@@ -496,26 +499,32 @@ export default function AdminEscuelas() {
           .eq('id', escuelaSeleccionada.id)
 
         if (error) throw error
-        alert('Escuela actualizada correctamente')
+        showAlert('Escuela actualizada correctamente.', 'success')
       } else {
         const { error } = await supabase
           .from('instituciones')
           .insert([data])
 
         if (error) throw error
-        alert('Escuela creada correctamente')
+        showAlert('Escuela creada correctamente.', 'success')
       }
 
       await cargarEscuelas()
       cancelarFormulario()
     } catch (error) {
       console.error('Error:', error)
-      alert('Error al guardar la escuela')
+      showAlert('Error al guardar la escuela.', 'error')
     }
   }
 
   async function eliminarEscuela(id: number) {
-    if (!confirm('¿Estás seguro de eliminar esta escuela?')) return
+    const ok = await confirmar({
+      title: '¿Eliminar escuela?',
+      message: '¿Estás seguro de eliminar esta escuela del registro?',
+      confirmText: 'Sí, eliminar',
+      variant: 'danger',
+    })
+    if (!ok) return
 
     try {
       const { error } = await supabase
@@ -524,11 +533,11 @@ export default function AdminEscuelas() {
         .eq('id', id)
 
       if (error) throw error
-      alert('Escuela eliminada correctamente')
+      showAlert('Escuela eliminada correctamente.', 'success')
       await cargarEscuelas()
     } catch (error) {
       console.error('Error:', error)
-      alert('Error al eliminar la escuela')
+      showAlert('Error al eliminar la escuela.', 'error')
     }
   }
 

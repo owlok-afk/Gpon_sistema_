@@ -36,17 +36,20 @@ export async function geocodificarDireccion(
     throw new Error(`Nominatim respondió con estado ${res.status}`)
   }
 
-  const data = await res.json()
+  const data: unknown = await res.json()
   if (!Array.isArray(data) || data.length === 0) return []
 
   return data
-    .map((r: any) => ({
-      lat: parseFloat(r.lat),
-      lng: parseFloat(r.lon),
-      displayName: String(r.display_name || ''),
-      tipo: String(r.type || ''),
-      importancia: Number(r.importance || 0),
-    }))
+    .map((raw) => {
+      const r = raw as Record<string, unknown>
+      return {
+        lat: parseFloat(String(r.lat ?? '')),
+        lng: parseFloat(String(r.lon ?? '')),
+        displayName: String(r.display_name || ''),
+        tipo: String(r.type || ''),
+        importancia: Number(r.importance || 0),
+      }
+    })
     .filter((r) => !Number.isNaN(r.lat) && !Number.isNaN(r.lng))
 }
 
@@ -58,8 +61,10 @@ export async function geocodificarMejorResultado(
   direccion: string | null | undefined
 ): Promise<ResultadoGeocodificacion | null> {
   if (!direccion || !String(direccion).trim()) return null
+  const limpia = String(direccion).split('· Ref/Maps:')[0].trim()
+  if (!limpia || /^Ubicaci[oó]n pendiente/i.test(limpia)) return null
   try {
-    const resultados = await geocodificarDireccion(direccion, 1)
+    const resultados = await geocodificarDireccion(limpia, 1)
     return resultados[0] ?? null
   } catch (err) {
     console.warn('[geocoding] No se pudo geocodificar automáticamente:', err)

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { AlertProvider } from "@/components/ui/AlertProvider";
 
 const inter = localFont({
   src: [
@@ -52,7 +53,9 @@ export default function RootLayout({
       lang="es"
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">
+        <AlertProvider>{children}</AlertProvider>
+      </body>
     </html>
   );
 }

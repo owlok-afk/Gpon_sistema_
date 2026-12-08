@@ -27,6 +27,8 @@ export default function LoginPage() {
   const [solDirector, setSolDirector] = useState('')
   const [solTelefono, setSolTelefono] = useState('')
   const [solDomicilio, setSolDomicilio] = useState('')
+  const [solReferencias, setSolReferencias] = useState('')
+  const [omitirUbicacion, setOmitirUbicacion] = useState(false)
   const [solMatricula, setSolMatricula] = useState('')
   const [solAñoEjecucion, setSolAñoEjecucion] = useState('2026')
   const [solPresidente, setSolPresidente] = useState('')
@@ -38,13 +40,19 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     if (params.get('error') === 'cuenta_desactivada') {
-      setError('Tu cuenta ha sido desactivada. Contacta al administrador.')
+      queueMicrotask(() => {
+        setError('Tu cuenta ha sido desactivada. Contacta al administrador.')
+      })
     }
   }, [])
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    if (!email.trim() || !password) {
+      setError('Ingresa tu correo electrónico y contraseña.')
+      return
+    }
     setLoading(true)
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -73,8 +81,8 @@ export default function LoginPage() {
         router.push('/escuela')
       }
       router.refresh()
-    } catch (err: any) {
-      setError(err.message || 'Error al iniciar sesión')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error al iniciar sesión')
     } finally {
       setLoading(false)
     }
@@ -85,10 +93,21 @@ export default function LoginPage() {
     setError(null)
     setOk(null)
 
-    if (!solNombre || !solCCT || !solCorreo) {
+    if (!solNombre.trim() || !solCCT.trim() || !solCorreo.trim()) {
       setError('Nombre, CCT y correo son obligatorios.')
       return
     }
+
+    if (!omitirUbicacion && !solDomicilio.trim()) {
+      setError('Ingresa el domicilio/ubicación de tu plantel o marca la opción de omitirlo por ahora.')
+      return
+    }
+
+    const domicilioFinal = omitirUbicacion
+      ? solReferencias.trim()
+        ? `Ubicación pendiente (${solReferencias.trim()})`
+        : null
+      : [solDomicilio.trim(), solReferencias.trim()].filter(Boolean).join(' · Ref/Maps: ') || null
 
     setLoading(true)
     try {
@@ -101,7 +120,7 @@ export default function LoginPage() {
           correo: solCorreo,
           director: solDirector || null,
           telefono: solTelefono || null,
-          domicilio: solDomicilio || null,
+          domicilio: domicilioFinal,
           matricula: solMatricula ? parseInt(solMatricula) : null,
           año_ejecucion: solAñoEjecucion ? parseInt(solAñoEjecucion) : null,
           presidente_asociacion: solPresidente || null,
@@ -129,6 +148,8 @@ export default function LoginPage() {
       setSolDirector('')
       setSolTelefono('')
       setSolDomicilio('')
+      setSolReferencias('')
+      setOmitirUbicacion(false)
       setSolMatricula('')
       setSolAñoEjecucion('2026')
       setSolPresidente('')
@@ -136,8 +157,8 @@ export default function LoginPage() {
       setSolCiclo('')
       setSolZona('')
       setSolTurno('')
-    } catch (err: any) {
-      setError(err.message || 'Error al enviar la solicitud')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error al enviar la solicitud')
     } finally {
       setLoading(false)
     }
@@ -301,7 +322,7 @@ export default function LoginPage() {
                         </div>
                       )}
 
-                      <form onSubmit={handleLogin} className="space-y-4">
+                      <form onSubmit={handleLogin} noValidate className="space-y-4">
                         <div>
                           <label className="gpon-label" htmlFor="email">
                             Correo electrónico
@@ -387,7 +408,7 @@ export default function LoginPage() {
                         </div>
                       )}
 
-                      <form onSubmit={handleSolicitud} className="space-y-4 max-h-[54vh] overflow-y-auto pr-1.5">
+                      <form onSubmit={handleSolicitud} noValidate className="space-y-4 max-h-[54vh] overflow-y-auto pr-1.5">
                         <div className="gpon-section">
                           <div className="gpon-section-title">1. Datos del plantel</div>
                           <div>
@@ -450,7 +471,11 @@ export default function LoginPage() {
                         </div>
 
                         <div className="gpon-section">
-                          <div className="gpon-section-title">2. Contacto y ubicación</div>
+                          <div className="gpon-section-title">2. Ubicación y contacto</div>
+                          <div className="p-3 rounded-xl border border-amber-300/80 bg-amber-50/55 text-[11px] text-amber-900 leading-relaxed">
+                            <strong>Importante para visitas técnicas:</strong> proporciona tu domicilio completo para que nuestro equipo pueda ubicar tu plantel y acudir si reportas una falla. Puedes omitirlo temporalmente si no cuentas con el dato exacto, aunque sin ubicación la visita en sitio podría demorar.
+                          </div>
+
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                               <label className="gpon-label">Director(a)</label>
@@ -475,15 +500,44 @@ export default function LoginPage() {
                           </div>
 
                           <div>
-                            <label className="gpon-label">Domicilio</label>
+                            <label className="gpon-label">
+                              Ubicación / Domicilio completo {!omitirUbicacion && <span className="text-rose-500">*</span>}
+                            </label>
                             <input
                               type="text"
+                              required={!omitirUbicacion}
+                              disabled={omitirUbicacion}
                               value={solDomicilio}
                               onChange={(e) => setSolDomicilio(e.target.value)}
-                              placeholder="Calle, colonia, localidad, municipio"
+                              placeholder="Calle, número, comunidad/localidad, municipio"
+                              className="gpon-input disabled:opacity-50"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="gpon-label">
+                              Referencias o enlace de Google Maps (Opcional)
+                            </label>
+                            <input
+                              type="text"
+                              value={solReferencias}
+                              onChange={(e) => setSolReferencias(e.target.value)}
+                              placeholder="Ej: Frente a la plaza cívica o https://maps.app.goo.gl/..."
                               className="gpon-input"
                             />
                           </div>
+
+                          <label className="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer select-none pt-0.5">
+                            <input
+                              type="checkbox"
+                              checked={omitirUbicacion}
+                              onChange={(e) => setOmitirUbicacion(e.target.checked)}
+                              className="mt-0.5 rounded border-slate-300 text-[#0066cc] focus:ring-[#0066cc]"
+                            />
+                            <span>
+                              Omitir ubicación exacta por ahora (se podrá completar después con el administrador; sin ella el técnico no tendrá punto de referencia).
+                            </span>
+                          </label>
                         </div>
 
                         <div className="gpon-section">

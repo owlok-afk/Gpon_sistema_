@@ -1,21 +1,25 @@
 import nodemailer from 'nodemailer'
 
-const gmailUser = process.env.GMAIL_USER
-const gmailPass = process.env.GMAIL_APP_PASSWORD
+function getMailerConfig() {
+  const gmailUser = process.env.GMAIL_USER
+  const gmailPass = process.env.GMAIL_APP_PASSWORD
 
-if (!gmailUser || !gmailPass) {
-  throw new Error('Faltan GMAIL_USER o GMAIL_APP_PASSWORD en .env.local')
+  if (!gmailUser || !gmailPass) {
+    throw new Error('Faltan GMAIL_USER o GMAIL_APP_PASSWORD en las variables de entorno.')
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 587,
+    secure: false,
+    auth: {
+      user: gmailUser,
+      pass: gmailPass,
+    },
+  })
+
+  return { gmailUser, transporter }
 }
-
-const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 587,
-  secure: false,
-  auth: {
-    user: gmailUser,
-    pass: gmailPass,
-  },
-})
 
 function escapeHtml(text: string): string {
   return text
@@ -71,6 +75,7 @@ export async function enviarCredenciales({
     </div>
   `
 
+  const { gmailUser, transporter } = getMailerConfig()
   return transporter.sendMail({
     from: `"GPON Telecom" <${gmailUser}>`,
     to: destinatario,
@@ -115,6 +120,7 @@ export async function enviarRechazo({
     </div>
   `
 
+  const { gmailUser, transporter } = getMailerConfig()
   return transporter.sendMail({
     from: `"GPON Telecom" <${gmailUser}>`,
     to: destinatario,
@@ -174,6 +180,7 @@ export async function enviarRecuperacion({
     </div>
   `
 
+  const { gmailUser, transporter } = getMailerConfig()
   return transporter.sendMail({
     from: `"GPON Telecom" <${gmailUser}>`,
     to: destinatario,

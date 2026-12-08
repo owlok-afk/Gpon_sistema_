@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import AdminHeader from '@/components/admin/AdminHeader'
+import { useSystemAlert } from '@/components/ui/AlertProvider'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faBuilding,
@@ -91,6 +92,7 @@ function ChipEstado({ estado }: { estado: EstadoVinculacion }) {
 function InstitucionesContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { showAlert } = useSystemAlert()
 
   const [profile, setProfile] = useState<Profile | null>(null)
   const [instituciones, setInstituciones] = useState<Institucion[]>([])
@@ -265,8 +267,10 @@ function InstitucionesContent() {
       ])
 
       if ((cntTickets || 0) > 0 || (cntReportes || 0) > 0) {
-        alert(
-          `No se puede eliminar esta institución porque tiene ${cntTickets || 0} ticket(s) y ${cntReportes || 0} reporte(s) semestral(es) registrados en su historial.`
+        showAlert(
+          `No se puede eliminar esta institución porque tiene ${cntTickets || 0} ticket(s) y ${cntReportes || 0} reporte(s) semestral(es) registrados en su historial.`,
+          'warning',
+          'Institución con historial'
         )
         return
       }
@@ -286,8 +290,9 @@ function InstitucionesContent() {
 
       setInstituciones((prev) => prev.filter((i) => i.id !== escuelaEliminando.id))
       setEscuelaEliminando(null)
+      showAlert('Institución eliminada del padrón.', 'success')
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Error al eliminar institución')
+      showAlert(err instanceof Error ? err.message : 'Error al eliminar institución', 'error')
     } finally {
       setGuardando(false)
     }

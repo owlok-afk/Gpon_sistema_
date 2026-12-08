@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import AdminHeader from '@/components/admin/AdminHeader'
+import { useSystemAlert } from '@/components/ui/AlertProvider'
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -235,7 +236,7 @@ function ModalCrearTicket({
         </button>
       </div>
 
-      <form onSubmit={submit} className="p-5 space-y-4">
+      <form onSubmit={submit} noValidate className="p-5 space-y-4">
         {error && (
           <div className="gpon-alert-error">
             {error}
@@ -397,6 +398,7 @@ function ModalDetalleTicket({
   // Programar visita sobre el mismo ticket (fecha e indicaciones; técnico se elige una sola vez arriba)
   const [mantDescripcion, setMantDescripcion] = useState('')
   const [mantFecha, setMantFecha] = useState('')
+  const { showAlert } = useSystemAlert()
 
   const estadosDisponibles: { value: EstadoTicket; label: string }[] = esAdmin
     ? [
@@ -434,8 +436,9 @@ function ModalDetalleTicket({
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Error')
       onActualizado()
+      showAlert('Cambios guardados correctamente.', 'success')
     } catch (err: any) {
-      alert('Error: ' + err.message)
+      showAlert(err.message || 'Error al guardar cambios', 'error')
     } finally {
       setGuardando(false)
     }
@@ -456,7 +459,7 @@ function ModalDetalleTicket({
       setEsInterno(false)
       onActualizado()
     } catch (err: any) {
-      alert('Error: ' + err.message)
+      showAlert(err.message || 'Error al enviar comentario', 'error')
     } finally {
       setEnviandoComentario(false)
     }
@@ -464,7 +467,7 @@ function ModalDetalleTicket({
 
   async function agendarMantenimiento() {
     if (!mantFecha) {
-      alert('Selecciona la fecha y hora programada.')
+      showAlert('Selecciona la fecha y hora programada.', 'warning', 'Fecha requerida')
       return
     }
     setGuardando(true)
@@ -485,8 +488,9 @@ function ModalDetalleTicket({
       setMostrarAgendar(false)
       setMantDescripcion('')
       setMantFecha('')
+      showAlert('Visita técnica programada en este folio.', 'success')
     } catch (err: any) {
-      alert('Error: ' + err.message)
+      showAlert(err.message || 'Error al programar visita', 'error')
     } finally {
       setGuardando(false)
     }
@@ -763,6 +767,7 @@ function ModalDetalleTicket({
 // ============================================================
 export default function AdminTickets() {
   const router = useRouter()
+  const { showAlert, confirmar } = useSystemAlert()
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [instituciones, setInstituciones] = useState<InstitucionMin[]>([])
   const [tecnicos, setTecnicos] = useState<TecnicoMin[]>([])
@@ -881,14 +886,21 @@ export default function AdminTickets() {
   }
 
   async function eliminar(id: number) {
-    if (!confirm('¿Eliminar este ticket? Esta acción no se puede deshacer.')) return
+    const ok = await confirmar({
+      title: '¿Eliminar este ticket?',
+      message: 'Esta acción eliminará el folio y su historial de comentarios permanentemente.',
+      confirmText: 'Sí, eliminar',
+      variant: 'danger',
+    })
+    if (!ok) return
     try {
       const { error } = await supabase.from('tickets').delete().eq('id', id)
       if (error) throw error
+      showAlert('Ticket eliminado correctamente.', 'success')
       await cargar()
     } catch (err) {
       console.error(err)
-      alert('Error al eliminar')
+      showAlert('Error al eliminar el ticket.', 'error')
     }
   }
 

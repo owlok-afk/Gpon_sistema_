@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import AdminHeader from '@/components/admin/AdminHeader'
+import { useSystemAlert } from '@/components/ui/AlertProvider'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faUsers,
@@ -51,6 +52,7 @@ type UsuarioConInst = Profile & {
 
 export default function AdminUsuariosPage() {
   const router = useRouter()
+  const { showAlert } = useSystemAlert()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [usuarios, setUsuarios] = useState<UsuarioConInst[]>([])
   const [institucionesDisponibles, setInstitucionesDisponibles] = useState<InstitucionMin[]>([])
@@ -128,7 +130,7 @@ export default function AdminUsuariosPage() {
         .single()
 
       if (!prof || prof.role !== 'admin') {
-        alert('Acceso restringido a administradores.')
+        showAlert('Acceso restringido a administradores.', 'warning')
         router.push('/admin')
         return
       }
@@ -339,11 +341,11 @@ export default function AdminUsuariosPage() {
           prev.map((item) => (item.id === u.id ? { ...item, activo: nuevoEstado } : item))
         )
       } else {
-        alert(json.error || 'Error al cambiar estado')
+        showAlert(json.error || 'Error al cambiar estado', 'error')
       }
     } catch (err) {
       console.error(err)
-      alert('Error de conexión')
+      showAlert('Error de conexión al servidor.', 'error')
     }
   }
 
@@ -361,9 +363,10 @@ export default function AdminUsuariosPage() {
 
       setUsuarios((prev) => prev.filter((item) => item.id !== usuarioEliminando.id))
       setUsuarioEliminando(null)
+      showAlert('Cuenta de usuario eliminada.', 'success')
       cargarDatos()
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Error al eliminar usuario')
+      showAlert(err instanceof Error ? err.message : 'Error al eliminar usuario', 'error')
     } finally {
       setGuardando(false)
     }

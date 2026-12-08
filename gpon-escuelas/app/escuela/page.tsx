@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { useSystemAlert } from '@/components/ui/AlertProvider'
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -210,7 +211,7 @@ function ModalReportarFalla({
         </button>
       </div>
 
-      <form onSubmit={submit} className="p-5 space-y-4">
+      <form onSubmit={submit} noValidate className="p-5 space-y-4">
         <div className="gpon-alert-info">
           Describe brevemente la falla para que nuestro equipo central revise tu enlace GPON y canalice atención técnica si es necesario.
         </div>
@@ -346,6 +347,7 @@ function ModalDetalleTicket({
 }) {
   const [comentario, setComentario] = useState('')
   const [enviandoComentario, setEnviandoComentario] = useState(false)
+  const { showAlert } = useSystemAlert()
 
   async function enviarComentario() {
     if (!comentario.trim()) return
@@ -361,7 +363,7 @@ function ModalDetalleTicket({
       setComentario('')
       onComentado()
     } catch (err: any) {
-      alert('Error: ' + err.message)
+      showAlert(err.message || 'Error al enviar comentario', 'error')
     } finally {
       setEnviandoComentario(false)
     }

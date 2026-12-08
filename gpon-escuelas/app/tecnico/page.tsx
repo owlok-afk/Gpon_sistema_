@@ -18,6 +18,7 @@ import {
   faBell,
 } from '@fortawesome/free-solid-svg-icons'
 import ModalValidarAccesoTecnico from '@/components/ModalValidarAccesoTecnico'
+import { useSystemAlert } from '@/components/ui/AlertProvider'
 import type { Ticket, EstadoTicket } from '@/types'
 
 type Profile = {
@@ -36,6 +37,7 @@ type Institucion = {
 
 export default function TecnicoDashboardPage() {
   const router = useRouter()
+  const { showAlert } = useSystemAlert()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [instituciones, setInstituciones] = useState<Record<number, Institucion>>({})
@@ -154,8 +156,9 @@ export default function TecnicoDashboardPage() {
         )
       )
       setTicketSeleccionado(null)
+      showAlert('Estado del ticket actualizado.', 'success')
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Error al guardar estado')
+      showAlert(err instanceof Error ? err.message : 'Error al guardar estado', 'error')
     } finally {
       setGuardando(false)
     }

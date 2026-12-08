@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import AdminHeader from '@/components/admin/AdminHeader'
+import { useSystemAlert } from '@/components/ui/AlertProvider'
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -392,6 +393,7 @@ function ModalSolicitud({
 // ============================================================
 export default function AdminSolicitudes() {
   const router = useRouter()
+  const { showAlert, confirmar } = useSystemAlert()
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([])
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
@@ -444,7 +446,7 @@ export default function AdminSolicitudes() {
       setSolicitudes(data || [])
     } catch (err) {
       console.error(err)
-      alert('Error al cargar las solicitudes')
+      showAlert('Error al cargar las solicitudes.', 'error')
     } finally {
       setLoading(false)
     }
@@ -473,7 +475,7 @@ export default function AdminSolicitudes() {
       setSeleccionada(null)
       await cargar()
     } catch (err: any) {
-      alert('Error: ' + (err.message || 'desconocido'))
+      showAlert(err.message || 'Error desconocido al aprobar', 'error')
     } finally {
       setProcesando(false)
     }
@@ -490,25 +492,32 @@ export default function AdminSolicitudes() {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Error al rechazar')
 
-      alert('Solicitud rechazada.')
+      showAlert('Solicitud rechazada correctamente.', 'success')
       setSeleccionada(null)
       await cargar()
     } catch (err: any) {
-      alert('Error: ' + (err.message || 'desconocido'))
+      showAlert(err.message || 'Error desconocido al rechazar', 'error')
     } finally {
       setProcesando(false)
     }
   }
 
   async function eliminar(id: number) {
-    if (!confirm('¿Eliminar esta solicitud? Esta acción no se puede deshacer.')) return
+    const ok = await confirmar({
+      title: '¿Eliminar esta solicitud?',
+      message: 'Esta acción eliminará el registro de solicitud permanentemente y no se puede deshacer.',
+      confirmText: 'Sí, eliminar',
+      variant: 'danger',
+    })
+    if (!ok) return
     try {
       const { error } = await supabase.from('solicitudes').delete().eq('id', id)
       if (error) throw error
+      showAlert('Solicitud eliminada.', 'success')
       await cargar()
     } catch (err) {
       console.error(err)
-      alert('Error al eliminar')
+      showAlert('Error al eliminar la solicitud.', 'error')
     }
   }
 

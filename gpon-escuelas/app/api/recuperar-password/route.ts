@@ -26,13 +26,26 @@ export async function POST(request: Request) {
       .eq('email', correo)
       .maybeSingle()
 
-    // 2. Generar el enlace de recuperación con Supabase
+    // 2. Generar el enlace de recuperación con Supabase (restringido al mismo origen)
+    const reqUrl = new URL(request.url)
+    let redirectSeguro = `${reqUrl.origin}/auth/update-password`
+    if (redirectTo) {
+      try {
+        const parsed = new URL(redirectTo)
+        if (parsed.origin === reqUrl.origin) {
+          redirectSeguro = parsed.toString()
+        }
+      } catch {
+        // Ignorar redirectTo inválido y usar el origen del servidor
+      }
+    }
+
     const { data: linkData, error: linkError } =
       await supabaseAdmin.auth.admin.generateLink({
         type: 'recovery',
         email: correo,
         options: {
-          redirectTo: redirectTo || undefined,
+          redirectTo: redirectSeguro,
         },
       })
 
