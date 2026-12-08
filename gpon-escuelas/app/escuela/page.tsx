@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useSystemAlert } from '@/components/ui/AlertProvider'
 
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
 import {
   faCheckCircle,
   faHourglassHalf,

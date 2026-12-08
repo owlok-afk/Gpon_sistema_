@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import QRCode from 'qrcode'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
 import {
   faTimes,
   faQrcode,

@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase'
 import { useSystemAlert } from '@/components/ui/AlertProvider'
 
 // Font Awesome
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
 import { 
   faPlus, 
   faMinus, 

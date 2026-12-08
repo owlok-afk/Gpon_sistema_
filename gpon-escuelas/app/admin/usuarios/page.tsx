@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import AdminHeader from '@/components/admin/AdminHeader'
 import { useSystemAlert } from '@/components/ui/AlertProvider'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
 import {
   faUsers,
   faPlus,
@@ -413,7 +413,7 @@ export default function AdminUsuariosPage() {
           text: 'text-blue-700 dark:text-blue-300',
           border: 'border-blue-200 dark:border-blue-800',
           icon: faShieldHalved,
-          avatarBg: 'bg-[#0066cc]',
+          avatarBg: 'bg-blue-50/80 dark:bg-blue-950/50 border-[#0066cc]/30 text-[#0066cc] dark:text-blue-300',
         }
       case 'tecnico':
         return {
@@ -422,7 +422,7 @@ export default function AdminUsuariosPage() {
           text: 'text-sky-700 dark:text-sky-300',
           border: 'border-sky-200 dark:border-sky-800',
           icon: faWrench,
-          avatarBg: 'bg-sky-600',
+          avatarBg: 'bg-sky-50/80 dark:bg-sky-950/50 border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300',
         }
       case 'escuela':
       default:
@@ -432,7 +432,7 @@ export default function AdminUsuariosPage() {
           text: 'text-emerald-700 dark:text-emerald-300',
           border: 'border-emerald-200 dark:border-emerald-800',
           icon: faSchool,
-          avatarBg: 'bg-emerald-600',
+          avatarBg: 'bg-emerald-50/80 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300',
         }
     }
   }
@@ -490,9 +490,9 @@ export default function AdminUsuariosPage() {
                 limpiarFormularioCrear()
                 setMostrarCrear(true)
               }}
-              className="self-start md:self-auto px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 transition-all shadow-sm flex items-center gap-2 cursor-pointer"
+              className="gpon-btn-outline-blue self-start md:self-auto"
             >
-              <FontAwesomeIcon icon={faPlus} />
+              <FontAwesomeIcon icon={faPlus} className="text-xs" />
               Crear nueva cuenta
             </button>
           </div>
@@ -574,10 +574,10 @@ export default function AdminUsuariosPage() {
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 onClick={() => setFiltroRol('todos')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
                   filtroRol === 'todos'
-                    ? 'bg-[#0066cc] text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                    ? 'border-[#0066cc]/45 bg-blue-50/70 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                 }`}
               >
                 Todos ({conteos.total})
@@ -673,7 +673,7 @@ export default function AdminUsuariosPage() {
                           <td className="py-3 px-4 md:px-6">
                             <div className="flex items-center gap-3">
                               <div
-                                className={`w-9 h-9 rounded-full ${rolCfg.avatarBg} text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-xs`}
+                                className={`w-9 h-9 rounded-full border ${rolCfg.avatarBg} font-bold text-xs flex items-center justify-center flex-shrink-0`}
                               >
                                 {userInit}
                               </div>
@@ -768,7 +768,7 @@ export default function AdminUsuariosPage() {
                             <div className="flex items-center justify-end gap-1.5">
                               <button
                                 onClick={() => abrirEditar(u)}
-                                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                                className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-[#0066cc] dark:text-slate-400 dark:hover:text-blue-400 hover:border-[#0066cc]/40 hover:bg-blue-50/50 dark:hover:bg-blue-950/40 flex items-center justify-center transition-colors cursor-pointer"
                                 title="Editar cuenta y vinculación"
                               >
                                 <FontAwesomeIcon icon={faEdit} className="w-3.5 h-3.5" />
@@ -777,7 +777,7 @@ export default function AdminUsuariosPage() {
                               {profile?.id !== u.id && (
                                 <button
                                   onClick={() => setUsuarioEliminando(u)}
-                                  className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+                                  className="w-8 h-8 rounded-lg border border-rose-200/80 dark:border-rose-800/70 bg-rose-50/30 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 hover:border-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center justify-center transition-colors cursor-pointer"
                                   title="Eliminar usuario"
                                 >
                                   <FontAwesomeIcon icon={faTrash} className="w-3.5 h-3.5" />

@@ -7,7 +7,7 @@ import 'leaflet/dist/leaflet.css'
 import { supabase } from '@/lib/supabase'
 
 // Font Awesome
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
 import { 
   faPlus, 
   faMinus, 
