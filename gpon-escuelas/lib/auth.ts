@@ -39,7 +39,8 @@ export async function signOut(): Promise<void> {
 }
 
 export function rutaPorRol(role: Rol | null): string {
-  if (role === 'admin' || role === 'tecnico') return '/admin'
+  if (role === 'admin') return '/admin'
+  if (role === 'tecnico') return '/tecnico'
   if (role === 'escuela') return '/escuela'
   return '/login'
 }

@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabaseServer'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
-// GET: Detalle de un reporte específico
+const ESTADOS_REPORTE_VALIDOS = ['enviado', 'revisado', 'observado'] as const
+
+// GET: Detalle de un reporte específico (con validación de pertenencia)
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -18,6 +20,16 @@ export async function GET(
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
     }
 
+    const { data: perfil } = await supabaseAdmin
+      .from('profiles')
+      .select('role, activo')
+      .eq('id', user.id)
+      .single()
+
+    if (!perfil || perfil.activo === false) {
+      return NextResponse.json({ error: 'Cuenta desactivada o sin perfil' }, { status: 403 })
+    }
+
     const { data, error } = await supabaseAdmin
       .from('reportes_uso')
       .select(`
@@ -29,7 +41,8 @@ export async function GET(
           turno,
           domicilio,
           director,
-          telefono
+          telefono,
+          profile_id
         )
       `)
       .eq('id', id)
@@ -37,6 +50,16 @@ export async function GET(
 
     if (error || !data) {
       return NextResponse.json({ error: 'Reporte no encontrado' }, { status: 404 })
+    }
+
+    if (perfil.role === 'escuela') {
+      const instRel = Array.isArray(data.institucion) ? data.institucion[0] : data.institucion
+      const esPropietario = data.created_by === user.id || instRel?.profile_id === user.id
+      if (!esPropietario) {
+        return NextResponse.json({ error: 'No tienes permiso para ver este reporte.' }, { status: 403 })
+      }
+    } else if (!['admin', 'tecnico'].includes(perfil.role)) {
+      return NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403 })
     }
 
     return NextResponse.json({ reporte: data })
@@ -63,16 +86,20 @@ export async function PATCH(
 
     const { data: perfil } = await supabaseAdmin
       .from('profiles')
-      .select('role')
+      .select('role, activo')
       .eq('id', user.id)
       .single()
 
-    if (perfil?.role !== 'admin' && perfil?.role !== 'tecnico') {
+    if (!perfil || perfil.activo === false || !['admin', 'tecnico'].includes(perfil.role)) {
       return NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403 })
     }
 
     const body = await request.json()
     const { estado } = body
+
+    if (!estado || !ESTADOS_REPORTE_VALIDOS.includes(estado)) {
+      return NextResponse.json({ error: 'Estado de reporte inválido.' }, { status: 400 })
+    }
 
     const { data, error } = await supabaseAdmin
       .from('reportes_uso')
@@ -101,4 +128,3 @@ export async function PATCH(
     return NextResponse.json({ error: err.message || 'Error del servidor' }, { status: 500 })
   }
 }
-

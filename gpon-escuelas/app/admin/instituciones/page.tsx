@@ -253,6 +253,30 @@ function InstitucionesContent() {
     setGuardando(true)
 
     try {
+      const [{ count: cntTickets }, { count: cntReportes }] = await Promise.all([
+        supabase
+          .from('tickets')
+          .select('id', { count: 'exact', head: true })
+          .eq('institucion_id', escuelaEliminando.id),
+        supabase
+          .from('reportes_uso')
+          .select('id', { count: 'exact', head: true })
+          .eq('institucion_id', escuelaEliminando.id),
+      ])
+
+      if ((cntTickets || 0) > 0 || (cntReportes || 0) > 0) {
+        alert(
+          `No se puede eliminar esta institución porque tiene ${cntTickets || 0} ticket(s) y ${cntReportes || 0} reporte(s) semestral(es) registrados en su historial.`
+        )
+        return
+      }
+
+      // Desvincular solicitudes asociadas antes de borrar para no romper llave foránea
+      await supabase
+        .from('solicitudes')
+        .update({ institucion_id: null })
+        .eq('institucion_id', escuelaEliminando.id)
+
       const { error } = await supabase
         .from('instituciones')
         .delete()

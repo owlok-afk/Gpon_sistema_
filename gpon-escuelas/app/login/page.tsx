@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
@@ -34,6 +34,13 @@ export default function LoginPage() {
   const [solZona, setSolZona] = useState('')
   const [solTurno, setSolTurno] = useState('')
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('error') === 'cuenta_desactivada') {
+      setError('Tu cuenta ha sido desactivada. Contacta al administrador.')
+    }
+  }, [])
+
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
@@ -47,9 +54,14 @@ export default function LoginPage() {
 
       const { data: profile } = await supabase
         .from('profiles')
-        .select('role')
+        .select('role, activo')
         .eq('id', data.user.id)
         .single()
+
+      if (profile?.activo === false) {
+        await supabase.auth.signOut()
+        throw new Error('Tu cuenta ha sido desactivada. Contacta al administrador.')
+      }
 
       const role = profile?.role
       if (role === 'admin') {

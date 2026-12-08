@@ -349,7 +349,7 @@ export default function ModalCodigoAccesoEscuela({
               </div>
 
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">
-                El técnico ha acreditado su identidad y se encuentra laborando en las instalaciones del plantel.
+                El técnico acreditó su llegada al plantel y está atendiendo este reporte. Al concluir, actualizará el estatus del folio directamente.
               </p>
 
               <button

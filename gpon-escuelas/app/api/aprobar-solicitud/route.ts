@@ -65,12 +65,15 @@ export async function POST(request: Request) {
       )
     }
 
-    const { data: usuariosExistentes } = await supabaseAdmin.auth.admin.listUsers()
-    const yaExiste = usuariosExistentes?.users?.find(
-      (u) => u.email?.toLowerCase() === solicitud.correo.toLowerCase()
-    )
+    const correoNormalizado = String(solicitud.correo || '').trim().toLowerCase()
 
-    if (yaExiste) {
+    const { data: perfilExistenteCorreo } = await supabaseAdmin
+      .from('profiles')
+      .select('id')
+      .eq('email', correoNormalizado)
+      .maybeSingle()
+
+    if (perfilExistenteCorreo) {
       return NextResponse.json(
         { error: 'Ya existe una cuenta con ese correo en el sistema.' },
         { status: 400 }
@@ -80,7 +83,7 @@ export async function POST(request: Request) {
     const passwordTemporal = generarPasswordTemporal()
 
     const { data: authData, error: errAuth } = await supabaseAdmin.auth.admin.createUser({
-      email: solicitud.correo,
+      email: correoNormalizado,
       password: passwordTemporal,
       email_confirm: true,
       user_metadata: {
@@ -91,9 +94,14 @@ export async function POST(request: Request) {
 
     if (errAuth) {
       console.error('[aprobar] Error creando usuario:', errAuth)
+      const yaRegistrado = /already.*registered|already.*exists/i.test(errAuth.message)
       return NextResponse.json(
-        { error: 'Error al crear el usuario: ' + errAuth.message },
-        { status: 500 }
+        {
+          error: yaRegistrado
+            ? 'Ya existe una cuenta con ese correo en el sistema.'
+            : 'Error al crear el usuario: ' + errAuth.message,
+        },
+        { status: yaRegistrado ? 400 : 500 }
       )
     }
 

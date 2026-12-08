@@ -33,32 +33,41 @@ export async function PUT(
 
     const { data: perfil } = await supabase
       .from('profiles')
-      .select('role')
+      .select('role, activo')
       .eq('id', user.id)
       .single()
 
-    if (!perfil || !['admin', 'tecnico'].includes(perfil.role)) {
+    if (!perfil || perfil.activo === false || !['admin', 'tecnico'].includes(perfil.role)) {
       return NextResponse.json(
-        { error: 'Solo admin o técnico pueden cambiar el estado.' },
+        { error: 'Solo admin o técnico activo pueden cambiar el estado.' },
         { status: 403 }
       )
     }
 
     const body = await request.json()
-    const { estado, cuadrilla, comentario } = body
+    const { estado, cuadrilla, comentario, programado_para } = body
 
     if (!estado || !ESTADOS_VALIDOS.includes(estado)) {
       return NextResponse.json({ error: 'Estado inválido.' }, { status: 400 })
     }
 
-    const update: Record<string, unknown> = { estado }
+    const update: Record<string, unknown> = {
+      estado,
+      updated_at: new Date().toISOString(),
+    }
 
     if (cuadrilla !== undefined) {
       update.cuadrilla = cuadrilla || null
     }
 
+    if (programado_para !== undefined) {
+      update.programado_para = programado_para || null
+    }
+
     if (estado === 'resuelto') {
       update.resuelto_en = new Date().toISOString()
+    } else {
+      update.resuelto_en = null
     }
 
     const { data: ticketActual, error: errUpd } = await supabase

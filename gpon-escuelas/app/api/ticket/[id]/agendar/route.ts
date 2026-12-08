@@ -7,8 +7,8 @@ export async function POST(
 ) {
   try {
     const { id } = await params
-    const incidenciaId = parseInt(id, 10)
-    if (isNaN(incidenciaId)) {
+    const ticketId = parseInt(id, 10)
+    if (isNaN(ticketId)) {
       return NextResponse.json({ error: 'ID inválido' }, { status: 400 })
     }
 
@@ -29,40 +29,65 @@ export async function POST(
 
     if (!perfil || !['admin', 'tecnico'].includes(perfil.role)) {
       return NextResponse.json(
-        { error: 'Solo admin o técnico pueden agendar mantenimientos.' },
+        { error: 'Solo admin o técnico pueden programar visitas.' },
         { status: 403 }
       )
     }
 
     const body = await request.json()
-    const { titulo, descripcion, programado_para, cuadrilla } = body
+    const { descripcion, programado_para, cuadrilla } = body
 
-    if (!titulo || titulo.trim() === '') {
-      return NextResponse.json({ error: 'El título es obligatorio.' }, { status: 400 })
+    if (!programado_para) {
+      return NextResponse.json(
+        { error: 'La fecha y hora programada es obligatoria.' },
+        { status: 400 }
+      )
     }
 
-    const { data, error } = await supabase.rpc('agendar_mantenimiento', {
-      p_incidencia_id: incidenciaId,
-      p_titulo: titulo,
-      p_descripcion: descripcion || null,
-      p_programado_para: programado_para || null,
-      p_cuadrilla: cuadrilla || null,
-    })
+    const update: Record<string, unknown> = {
+      estado: 'programado',
+      programado_para,
+      updated_at: new Date().toISOString(),
+    }
+
+    if (cuadrilla !== undefined && String(cuadrilla).trim() !== '') {
+      update.cuadrilla = String(cuadrilla).trim()
+    }
+
+    const { data: ticketActualizado, error } = await supabase
+      .from('tickets')
+      .update(update)
+      .eq('id', ticketId)
+      .select()
+      .single()
 
     if (error) {
-      console.error('[api/ticket agendar] Error RPC:', error)
+      console.error('[api/ticket agendar] Error update:', error)
       return NextResponse.json({ error: error.message }, { status: 400 })
     }
 
-    await supabase.from('ticket_comentarios').insert({
-      ticket_id: incidenciaId,
-      autor_id: user.id,
-      autor_rol: perfil.role,
-      contenido: `Mantenimiento agendado: ${data.folio}`,
-      es_interno: true,
+    const fechaLegible = new Date(programado_para).toLocaleString('es-MX', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
     })
 
-    return NextResponse.json({ ok: true, mantenimiento: data }, { status: 201 })
+    const detalles = [
+      `Visita técnica programada para el ${fechaLegible}`,
+      cuadrilla && String(cuadrilla).trim() ? `Cuadrilla asignada: ${String(cuadrilla).trim()}` : null,
+      descripcion && String(descripcion).trim() ? `Indicaciones: ${String(descripcion).trim()}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+
+    await supabase.from('ticket_comentarios').insert({
+      ticket_id: ticketId,
+      autor_id: user.id,
+      autor_rol: perfil.role,
+      contenido: detalles,
+      es_interno: false,
+    })
+
+    return NextResponse.json({ ok: true, ticket: ticketActualizado })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Error interno'
     console.error('[api/ticket agendar] Error:', err)

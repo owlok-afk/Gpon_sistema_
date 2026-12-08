@@ -144,13 +144,14 @@ export async function POST(request: Request) {
       }
     }
 
-    // Verificar si ya existe en auth
-    const { data: listData } = await supabaseAdmin.auth.admin.listUsers()
-    const yaExiste = listData?.users?.find(
-      (u) => u.email?.toLowerCase() === correoNormalizado
-    )
+    // Verificar si ya existe en profiles (sin límite de paginación)
+    const { data: yaExistePerfil } = await supabaseAdmin
+      .from('profiles')
+      .select('id')
+      .eq('email', correoNormalizado)
+      .maybeSingle()
 
-    if (yaExiste) {
+    if (yaExistePerfil) {
       return NextResponse.json(
         { error: 'Ya existe una cuenta con ese correo electrónico.' },
         { status: 400 }

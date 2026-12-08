@@ -1,6 +1,30 @@
 import { NextResponse } from 'next/server'
+import { getSupabaseServer } from '@/lib/supabaseServer'
 
 type Coords = { lat: number; lng: number }
+
+const HOSTNAMES_MAPS_PERMITIDOS = new Set([
+  'google.com',
+  'www.google.com',
+  'maps.google.com',
+  'google.com.mx',
+  'www.google.com.mx',
+  'goo.gl',
+  'maps.app.goo.gl',
+])
+
+function esUrlGoogleMapsValida(rawUrl: string): URL | null {
+  try {
+    const parsed = new URL(rawUrl)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null
+    const host = parsed.hostname.toLowerCase()
+    if (!HOSTNAMES_MAPS_PERMITIDOS.has(host)) return null
+    if (host.includes('google.') && !parsed.pathname.startsWith('/maps')) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
 
 function extraerCoordsDeUrl(url: string): Coords | null {
   let match = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)
@@ -28,31 +52,40 @@ function extraerCoordsDeUrl(url: string): Coords | null {
 
 export async function POST(request: Request) {
   try {
+    const supabase = await getSupabaseServer()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user) {
+      return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    }
+
     const body = await request.json()
     const { url } = body
 
-    if (!url || url.trim() === '') {
+    if (!url || String(url).trim() === '') {
       return NextResponse.json({ error: 'El link está vacío.' }, { status: 400 })
     }
 
-    let urlTrim = url.trim()
-
-    if (!urlTrim.startsWith('http')) {
+    let urlTrim = String(url).trim()
+    if (!/^https?:\/\//i.test(urlTrim)) {
       urlTrim = 'https://' + urlTrim
     }
 
-    if (!/google\.com\/maps|goo\.gl\/maps|maps\.app\.goo\.gl/i.test(urlTrim)) {
+    const urlValidada = esUrlGoogleMapsValida(urlTrim)
+    if (!urlValidada) {
       return NextResponse.json(
-        { error: 'El link no parece ser de Google Maps. Debe contener google.com/maps o maps.app.goo.gl' },
+        { error: 'El link no parece ser de Google Maps. Debe pertenecer a google.com/maps o maps.app.goo.gl' },
         { status: 400 }
       )
     }
 
-    let coords = extraerCoordsDeUrl(urlTrim)
+    let coords = extraerCoordsDeUrl(urlValidada.toString())
 
     if (!coords) {
       try {
-        const res = await fetch(urlTrim, {
+        const res = await fetch(urlValidada.toString(), {
           method: 'GET',
           redirect: 'manual',
           headers: {
@@ -62,11 +95,11 @@ export async function POST(request: Request) {
         })
 
         const location = res.headers.get('location')
-        if (location) {
+        if (location && esUrlGoogleMapsValida(location)) {
           coords = extraerCoordsDeUrl(location)
         }
 
-        if (!coords && res.url) {
+        if (!coords && res.url && esUrlGoogleMapsValida(res.url)) {
           coords = extraerCoordsDeUrl(res.url)
         }
       } catch (err) {

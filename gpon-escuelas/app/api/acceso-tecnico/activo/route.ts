@@ -24,9 +24,13 @@ export async function GET(request: Request) {
 
     const { data: perfil } = await supabaseAdmin
       .from('profiles')
-      .select('role')
+      .select('role, activo')
       .eq('id', user.id)
       .single()
+
+    if (!perfil || perfil.activo === false || !['escuela', 'admin', 'tecnico'].includes(perfil.role)) {
+      return NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403, headers: NO_CACHE_HEADERS })
+    }
 
     const url = new URL(request.url)
     const ticketIdParam = url.searchParams.get('ticket_id')
@@ -35,17 +39,31 @@ export async function GET(request: Request) {
     let institucionId = instIdParam ? Number(instIdParam) : null
     const ticketId = ticketIdParam ? Number(ticketIdParam) : null
 
-    if (!institucionId && perfil?.role === 'escuela') {
+    // Si es escuela, forzar su propia institución y validar que el ticket le pertenezca
+    if (perfil.role === 'escuela') {
       const { data: inst } = await supabaseAdmin
         .from('instituciones')
         .select('id')
         .eq('profile_id', user.id)
         .maybeSingle()
 
-      if (inst) institucionId = inst.id
-    }
+      if (!inst) {
+        return NextResponse.json({ codigo: null, ok: true }, { headers: NO_CACHE_HEADERS })
+      }
+      institucionId = inst.id
 
-    if (!institucionId && ticketId) {
+      if (ticketId) {
+        const { data: tck } = await supabaseAdmin
+          .from('tickets')
+          .select('institucion_id')
+          .eq('id', ticketId)
+          .maybeSingle()
+
+        if (!tck || tck.institucion_id !== institucionId) {
+          return NextResponse.json({ error: 'No autorizado para este ticket.' }, { status: 403, headers: NO_CACHE_HEADERS })
+        }
+      }
+    } else if (!institucionId && ticketId) {
       const { data: tck } = await supabaseAdmin
         .from('tickets')
         .select('institucion_id')
@@ -56,23 +74,11 @@ export async function GET(request: Request) {
     }
 
     if (!institucionId && !ticketId) {
-      return NextResponse.json({ codigo: null, ok: true })
+      return NextResponse.json({ codigo: null, ok: true }, { headers: NO_CACHE_HEADERS })
     }
 
-    // Buscar el código más reciente de la institución que esté pendiente o validado en las últimas 24 hrs
-    let query = supabaseAdmin
-      .from('codigos_acceso_tecnico')
-      .select(`
-        *,
-        institucion:instituciones (id, nombre, cct),
-        ticket:tickets (id, folio, titulo)
-      `)
-      .order('created_at', { ascending: false })
-      .limit(1)
-
     if (ticketId) {
-      // Buscar primero por ticket, y si no, por institucion
-      const { data: dataTicket } = await supabaseAdmin
+      let qTicket = supabaseAdmin
         .from('codigos_acceso_tecnico')
         .select(`
           *,
@@ -84,18 +90,27 @@ export async function GET(request: Request) {
         .order('created_at', { ascending: false })
         .limit(1)
 
+      if (institucionId) {
+        qTicket = qTicket.eq('institucion_id', institucionId)
+      }
+
+      const { data: dataTicket } = await qTicket
       if (dataTicket && dataTicket.length > 0) {
         return NextResponse.json({ codigo: dataTicket[0], ok: true }, { headers: NO_CACHE_HEADERS })
       }
     }
 
-    if (institucionId) {
-      query = query
-        .eq('institucion_id', institucionId)
-        .in('estado', ['pendiente', 'validado', 'finalizado'])
-    }
-
-    const { data, error } = await query
+    const { data, error } = await supabaseAdmin
+      .from('codigos_acceso_tecnico')
+      .select(`
+        *,
+        institucion:instituciones (id, nombre, cct),
+        ticket:tickets (id, folio, titulo)
+      `)
+      .eq('institucion_id', institucionId!)
+      .in('estado', ['pendiente', 'validado', 'finalizado'])
+      .order('created_at', { ascending: false })
+      .limit(1)
 
     if (error) {
       console.error('Error buscando código activo:', error)
@@ -104,13 +119,7 @@ export async function GET(request: Request) {
 
     const codigo = data && data.length > 0 ? data[0] : null
 
-    return NextResponse.json(
-      {
-        codigo,
-        ok: true,
-      },
-      { headers: NO_CACHE_HEADERS }
-    )
+    return NextResponse.json({ codigo, ok: true }, { headers: NO_CACHE_HEADERS })
   } catch (err: any) {
     console.error('Error en GET /api/acceso-tecnico/activo:', err)
     return NextResponse.json({ error: err.message || 'Error del servidor' }, { status: 500, headers: NO_CACHE_HEADERS })

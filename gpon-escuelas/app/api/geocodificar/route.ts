@@ -1,15 +1,25 @@
 import { NextResponse } from 'next/server'
+import { getSupabaseServer } from '@/lib/supabaseServer'
 
 export async function POST(request: Request) {
   try {
+    const supabase = await getSupabaseServer()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user) {
+      return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    }
+
     const body = await request.json()
     const { direccion } = body
 
-    if (!direccion || direccion.trim() === '') {
+    if (!direccion || String(direccion).trim() === '') {
       return NextResponse.json({ error: 'La dirección está vacía.' }, { status: 400 })
     }
 
-    let query = direccion.trim()
+    let query = String(direccion).trim()
 
     if (!/m[eé]xico/i.test(query)) {
       query += ', México'

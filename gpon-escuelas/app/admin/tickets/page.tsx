@@ -74,6 +74,12 @@ type Profile = {
   role: 'admin' | 'tecnico' | 'escuela'
 }
 
+type InstitucionMin = {
+  id: number
+  nombre: string
+  cct: string | null
+}
+
 // ============================================================
 // CHIPS
 // ============================================================
@@ -132,12 +138,15 @@ function ChipTipo({ tipo }: { tipo: TipoTicket }) {
 // MODAL CREAR TICKET
 // ============================================================
 function ModalCrearTicket({
+  instituciones,
   onClose,
   onCreated,
 }: {
+  instituciones: InstitucionMin[]
   onClose: () => void
   onCreated: () => void
 }) {
+  const [institucionId, setInstitucionId] = useState('')
   const [titulo, setTitulo] = useState('')
   const [descripcion, setDescripcion] = useState('')
   const [categoria, setCategoria] = useState('')
@@ -159,6 +168,11 @@ function ModalCrearTicket({
     e.preventDefault()
     setError(null)
 
+    if (!institucionId) {
+      setError('Selecciona la institución educativa afectada.')
+      return
+    }
+
     if (!titulo.trim()) {
       setError('El título es obligatorio.')
       return
@@ -169,7 +183,13 @@ function ModalCrearTicket({
       const res = await fetch('/api/ticket', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ titulo, descripcion, categoria, prioridad }),
+        body: JSON.stringify({
+          institucion_id: Number(institucionId),
+          titulo,
+          descripcion,
+          categoria,
+          prioridad,
+        }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Error al crear')
@@ -201,6 +221,25 @@ function ModalCrearTicket({
             {error}
           </div>
         )}
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            Institución Educativa *
+          </label>
+          <select
+            required
+            value={institucionId}
+            onChange={(e) => setInstitucionId(e.target.value)}
+            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+          >
+            <option value="">— Selecciona una escuela —</option>
+            {instituciones.map((inst) => (
+              <option key={inst.id} value={inst.id}>
+                {inst.nombre} {inst.cct ? `(${inst.cct})` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -312,11 +351,10 @@ function ModalDetalleTicket({
   const [enviandoComentario, setEnviandoComentario] = useState(false)
   const [mostrarAgendar, setMostrarAgendar] = useState(false)
 
-  // Agendar mantenimiento
-  const [mantTitulo, setMantTitulo] = useState('')
+  // Programar visita sobre el mismo ticket
   const [mantDescripcion, setMantDescripcion] = useState('')
   const [mantFecha, setMantFecha] = useState('')
-  const [mantCuadrilla, setMantCuadrilla] = useState('')
+  const [mantCuadrilla, setMantCuadrilla] = useState(ticket.cuadrilla || '')
 
   const estadosDisponibles: { value: EstadoTicket; label: string }[] = [
     { value: 'abierto', label: 'Abierto' },
@@ -368,8 +406,8 @@ function ModalDetalleTicket({
   }
 
   async function agendarMantenimiento() {
-    if (!mantTitulo.trim()) {
-      alert('El título es obligatorio.')
+    if (!mantFecha) {
+      alert('Selecciona la fecha y hora programada.')
       return
     }
     setGuardando(true)
@@ -378,21 +416,19 @@ function ModalDetalleTicket({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          titulo: mantTitulo,
           descripcion: mantDescripcion,
-          programado_para: mantFecha ? new Date(mantFecha).toISOString() : null,
+          programado_para: new Date(mantFecha).toISOString(),
           cuadrilla: mantCuadrilla,
         }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Error')
-      alert('Mantenimiento agendado: ' + json.mantenimiento.folio)
+      setEstado('programado')
+      if (mantCuadrilla.trim()) setCuadrilla(mantCuadrilla.trim())
       onActualizado()
       setMostrarAgendar(false)
-      setMantTitulo('')
       setMantDescripcion('')
       setMantFecha('')
-      setMantCuadrilla('')
     } catch (err: any) {
       alert('Error: ' + err.message)
     } finally {
@@ -509,47 +545,24 @@ function ModalDetalleTicket({
                 {guardando ? 'Guardando...' : 'Guardar cambios'}
               </button>
 
-              {ticket.tipo === 'incidencia' && (
+              {ticket.estado !== 'resuelto' && ticket.estado !== 'cancelado' && (
                 <button
                   onClick={() => setMostrarAgendar(!mostrarAgendar)}
                   className="px-4 py-2 bg-slate-800 dark:bg-slate-700 text-white rounded-lg hover:bg-slate-700 dark:hover:bg-slate-600 text-xs font-semibold flex items-center gap-1.5 shadow-sm"
                 >
                   <FontAwesomeIcon icon={faCalendarPlus} className="text-xs" />
-                  {mostrarAgendar ? 'Cancelar' : 'Agendar mantenimiento'}
+                  {mostrarAgendar ? 'Cancelar' : 'Programar visita'}
                 </button>
               )}
             </div>
 
-            {/* Formulario agendar */}
+            {/* Formulario programar visita sobre el mismo ticket */}
             {mostrarAgendar && (
               <div className="pt-3 border-t border-sky-200 dark:border-sky-800 space-y-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Título del mantenimiento *
-                  </label>
-                  <input
-                    type="text"
-                    value={mantTitulo}
-                    onChange={(e) => setMantTitulo(e.target.value)}
-                    placeholder="Ej: Revisión de empalme en poste 142"
-                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Descripción
-                  </label>
-                  <textarea
-                    value={mantDescripcion}
-                    onChange={(e) => setMantDescripcion(e.target.value)}
-                    rows={2}
-                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Fecha programada
+                      Fecha y hora programada *
                     </label>
                     <input
                       type="datetime-local"
@@ -560,22 +573,35 @@ function ModalDetalleTicket({
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Cuadrilla
+                      Cuadrilla / Técnico asignado
                     </label>
                     <input
                       type="text"
                       value={mantCuadrilla}
                       onChange={(e) => setMantCuadrilla(e.target.value)}
+                      placeholder="Ej: Cuadrilla 04 (Téc. Arriaga)"
                       className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
                     />
                   </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Indicaciones de la visita (opcional)
+                  </label>
+                  <textarea
+                    value={mantDescripcion}
+                    onChange={(e) => setMantDescripcion(e.target.value)}
+                    rows={2}
+                    placeholder="Ej: Revisión de empalme en poste y verificación de señal ONT"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
+                  />
                 </div>
                 <button
                   onClick={agendarMantenimiento}
                   disabled={guardando}
                   className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60 text-xs font-semibold shadow-sm"
                 >
-                  {guardando ? 'Agendando...' : 'Confirmar agendado'}
+                  {guardando ? 'Guardando...' : 'Confirmar visita en este folio'}
                 </button>
               </div>
             )}
@@ -674,6 +700,7 @@ function ModalDetalleTicket({
 export default function AdminTickets() {
   const router = useRouter()
   const [tickets, setTickets] = useState<Ticket[]>([])
+  const [instituciones, setInstituciones] = useState<InstitucionMin[]>([])
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const [busqueda, setBusqueda] = useState('')
@@ -704,13 +731,20 @@ export default function AdminTickets() {
         .single()
       setProfile(prof)
 
-      const { data, error } = await supabase
-        .from('tickets')
-        .select('*')
-        .order('created_at', { ascending: false })
+      const [{ data, error }, { data: insts }] = await Promise.all([
+        supabase
+          .from('tickets')
+          .select('*')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('instituciones')
+          .select('id, nombre, cct')
+          .order('nombre', { ascending: true }),
+      ])
 
       if (error) throw error
       setTickets(data || [])
+      setInstituciones(insts || [])
     } catch (err) {
       console.error(err)
     } finally {
@@ -1071,6 +1105,7 @@ export default function AdminTickets() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[2000] p-3 overflow-y-auto">
           <div className="w-full max-w-lg my-8">
             <ModalCrearTicket
+              instituciones={instituciones}
               onClose={() => setMostrarCrear(false)}
               onCreated={cargar}
             />

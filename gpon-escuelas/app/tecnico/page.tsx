@@ -25,10 +25,8 @@ import {
   faKey,
   faQrcode,
   faShieldHalved,
-  faFlagCheckered,
 } from '@fortawesome/free-solid-svg-icons'
 import ModalValidarAccesoTecnico from '@/components/ModalValidarAccesoTecnico'
-import ModalFinalizarVisitaTecnico from '@/components/ModalFinalizarVisitaTecnico'
 import type { Ticket, EstadoTicket, Prioridad, TipoTicket } from '@/types'
 
 type Profile = {
@@ -62,7 +60,6 @@ export default function TecnicoDashboardPage() {
   const [nuevoComentario, setNuevoComentario] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [modalValidarAcceso, setModalValidarAcceso] = useState(false)
-  const [ticketParaFinalizar, setTicketParaFinalizar] = useState<Ticket | null>(null)
 
   useEffect(() => {
     cargarDatos()
@@ -151,7 +148,7 @@ export default function TecnicoDashboardPage() {
                 ...t,
                 estado: nuevoEstado,
                 cuadrilla: nuevaCuadrilla || null,
-                resuelto_en: nuevoEstado === 'resuelto' ? new Date().toISOString() : t.resuelto_en,
+                resuelto_en: nuevoEstado === 'resuelto' ? new Date().toISOString() : null,
               }
             : t
         )
@@ -572,34 +569,13 @@ export default function TecnicoDashboardPage() {
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              {t.estado === 'en_proceso' ? (
-                                <button
-                                  onClick={() => setTicketParaFinalizar(t)}
-                                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer animate-pulse hover:animate-none"
-                                  title="Registrar salida del plantel y concluir el servicio"
-                                >
-                                  <FontAwesomeIcon icon={faFlagCheckered} className="text-[10px]" />
-                                  <span>Finalizar Visita (Salida)</span>
-                                </button>
-                              ) : t.estado !== 'resuelto' && t.estado !== 'cancelado' ? (
-                                <button
-                                  onClick={() => setModalValidarAcceso(true)}
-                                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 transition-all shadow-xs inline-flex items-center gap-1 cursor-pointer"
-                                  title="Validar código de acceso al llegar al plantel"
-                                >
-                                  <FontAwesomeIcon icon={faKey} className="text-[10px]" />
-                                  <span className="hidden sm:inline">Validar Entrada</span>
-                                </button>
-                              ) : null}
-                              <button
-                                onClick={() => abrirModalActualizar(t)}
-                                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
-                              >
-                                <FontAwesomeIcon icon={faWrench} className="text-[10px]" />
-                                <span>Actualizar</span>
-                              </button>
-                            </div>
+                            <button
+                              onClick={() => abrirModalActualizar(t)}
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <FontAwesomeIcon icon={faWrench} className="text-[10px]" />
+                              <span>Actualizar</span>
+                            </button>
                           </td>
                         </tr>
                       )
@@ -728,23 +704,6 @@ export default function TecnicoDashboardPage() {
                 prev.map((t) => (t.id === res.ticket.id ? { ...t, ...res.ticket } : t))
               )
             }
-          }}
-        />
-      )}
-
-      {/* MODAL PARA FINALIZAR VISITA TÉCNICA (CHECK-OUT) */}
-      {ticketParaFinalizar && (
-        <ModalFinalizarVisitaTecnico
-          ticket={ticketParaFinalizar}
-          institucion={ticketParaFinalizar.institucion_id ? instituciones[ticketParaFinalizar.institucion_id] : null}
-          onClose={() => setTicketParaFinalizar(null)}
-          onFinalizado={(res) => {
-            if (res?.ticket?.id) {
-              setTickets((prev) =>
-                prev.map((t) => (t.id === res.ticket.id ? { ...t, ...res.ticket } : t))
-              )
-            }
-            cargarDatos(true)
           }}
         />
       )}

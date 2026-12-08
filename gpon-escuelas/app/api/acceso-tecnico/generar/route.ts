@@ -3,7 +3,6 @@ import { getSupabaseServer } from '@/lib/supabaseServer'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
 function generarCodigoAleatorio(): string {
-  // Generar número de 6 dígitos (100000 - 999999)
   return Math.floor(100000 + Math.random() * 900000).toString()
 }
 
@@ -23,27 +22,49 @@ export async function POST(request: Request) {
 
     const { data: perfil } = await supabaseAdmin
       .from('profiles')
-      .select('role')
+      .select('role, activo')
       .eq('id', user.id)
       .single()
+
+    if (!perfil || perfil.activo === false || !['escuela', 'admin', 'tecnico'].includes(perfil.role)) {
+      return NextResponse.json({ error: 'Permisos insuficientes.' }, { status: 403 })
+    }
 
     const body = await request.json().catch(() => ({}))
     let institucionId = body.institucion_id ? Number(body.institucion_id) : null
     let ticketId = body.ticket_id ? Number(body.ticket_id) : null
 
-    // Si es escuela, obtener su institución
-    if (!institucionId && perfil?.role === 'escuela') {
+    // Si es escuela, forzar siempre su propia institución y validar pertenencia del ticket
+    if (perfil.role === 'escuela') {
       const { data: inst } = await supabaseAdmin
         .from('instituciones')
         .select('id')
         .eq('profile_id', user.id)
         .maybeSingle()
 
-      if (inst) institucionId = inst.id
-    }
+      if (!inst) {
+        return NextResponse.json(
+          { error: 'No se encontró la institución vinculada para generar el código.' },
+          { status: 403 }
+        )
+      }
+      institucionId = inst.id
 
-    // Si viene ticketId pero no institucionId, obtenerlo del ticket
-    if (!institucionId && ticketId) {
+      if (ticketId) {
+        const { data: tck } = await supabaseAdmin
+          .from('tickets')
+          .select('institucion_id')
+          .eq('id', ticketId)
+          .maybeSingle()
+
+        if (!tck || tck.institucion_id !== institucionId) {
+          return NextResponse.json(
+            { error: 'No estás autorizado para generar pases sobre este reporte.' },
+            { status: 403 }
+          )
+        }
+      }
+    } else if (!institucionId && ticketId) {
       const { data: tck } = await supabaseAdmin
         .from('tickets')
         .select('institucion_id')
@@ -60,7 +81,6 @@ export async function POST(request: Request) {
       )
     }
 
-    // Si no viene ticketId pero el plantel tiene tickets activos, vincular automáticamente el más reciente
     if (!ticketId) {
       const { data: ticketActivo } = await supabaseAdmin
         .from('tickets')
@@ -76,14 +96,20 @@ export async function POST(request: Request) {
       }
     }
 
-    // Cancelar cualquier código anterior pendiente de la institución para que solo haya 1 código activo
+    if (!ticketId) {
+      return NextResponse.json(
+        { error: 'El pase QR/OTP debe estar vinculado a un reporte activo.' },
+        { status: 400 }
+      )
+    }
+
+    // Cancelar cualquier código anterior pendiente del ticket para que solo haya 1 código activo
     await supabaseAdmin
       .from('codigos_acceso_tecnico')
       .update({ estado: 'cancelado' })
-      .eq('institucion_id', institucionId)
+      .eq('ticket_id', ticketId)
       .eq('estado', 'pendiente')
 
-    // Generar nuevo código de 6 dígitos único
     let codigo = generarCodigoAleatorio()
     let intentos = 0
     while (intentos < 5) {
@@ -99,7 +125,6 @@ export async function POST(request: Request) {
       intentos++
     }
 
-    // Vigencia: 12 horas
     const expiraEn = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString()
 
     const { data: nuevoCodigo, error: insertError } = await supabaseAdmin

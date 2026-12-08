@@ -96,6 +96,9 @@ export async function PATCH(
     if (password && password.trim().length >= 6) {
       authUpdatePayload.password = password.trim()
     }
+    if (activo !== undefined) {
+      authUpdatePayload.ban_duration = activo ? 'none' : '876000h'
+    }
 
     if (Object.keys(authUpdatePayload).length > 0) {
       const { error: errAuthUpd } = await supabaseAdmin.auth.admin.updateUserById(

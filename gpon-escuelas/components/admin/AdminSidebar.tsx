@@ -161,13 +161,17 @@ export default function AdminSidebar({
           icon: <FontAwesomeIcon icon={faMap} className="w-4 h-4 flex-shrink-0" />,
           badge: null,
         },
-        {
-          nombre: 'Solicitudes',
-          href: '/admin/solicitudes',
-          exact: false,
-          icon: <FontAwesomeIcon icon={faFileLines} className="w-4 h-4 flex-shrink-0" />,
-          badge: solicitudesCount > 0 ? solicitudesCount : null,
-        },
+        ...(!esTecnico
+          ? [
+              {
+                nombre: 'Solicitudes',
+                href: '/admin/solicitudes',
+                exact: false,
+                icon: <FontAwesomeIcon icon={faFileLines} className="w-4 h-4 flex-shrink-0" />,
+                badge: solicitudesCount > 0 ? solicitudesCount : null,
+              },
+            ]
+          : []),
         {
           nombre: 'Reportes Semestrales',
           href: '/admin/reportes',

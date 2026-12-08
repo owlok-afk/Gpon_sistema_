@@ -17,6 +17,15 @@ const transporter = nodemailer.createTransport({
   },
 })
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 type EnviarCredencialesParams = {
   destinatario: string
   nombreInstitucion: string
@@ -30,21 +39,25 @@ export async function enviarCredenciales({
   correoAcceso,
   passwordTemporal,
 }: EnviarCredencialesParams) {
+  const safeInstitucion = escapeHtml(nombreInstitucion)
+  const safeCorreo = escapeHtml(correoAcceso)
+  const safePass = escapeHtml(passwordTemporal)
+
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; background: #f8fafc;">
       <div style="background: white; border-radius: 12px; padding: 32px; border: 1px solid #e2e8f0;">
         <h1 style="color: #0f172a; font-size: 20px; margin: 0 0 8px 0;">¡Bienvenido al sistema GPON Telecom!</h1>
         <p style="color: #475569; font-size: 14px; line-height: 1.6;">
-          Hola <strong>${nombreInstitucion}</strong>,
+          Hola <strong>${safeInstitucion}</strong>,
         </p>
         <p style="color: #475569; font-size: 14px; line-height: 1.6;">
           Tu solicitud fue <strong style="color: #059669;">aprobada</strong>. Ya puedes acceder al sistema con las siguientes credenciales:
         </p>
         <div style="background: #f1f5f9; border-radius: 8px; padding: 16px; margin: 20px 0;">
           <p style="color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 4px 0;">Usuario</p>
-          <p style="color: #0f172a; font-family: monospace; font-size: 14px; margin: 0 0 16px 0;">${correoAcceso}</p>
+          <p style="color: #0f172a; font-family: monospace; font-size: 14px; margin: 0 0 16px 0;">${safeCorreo}</p>
           <p style="color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 4px 0;">Contraseña temporal</p>
-          <p style="color: #0f172a; font-family: monospace; font-size: 14px; margin: 0;">${passwordTemporal}</p>
+          <p style="color: #0f172a; font-family: monospace; font-size: 14px; margin: 0;">${safePass}</p>
         </div>
         <p style="color: #475569; font-size: 14px; line-height: 1.6;">
           Por seguridad, te recomendamos <strong>cambiar tu contraseña</strong> al primer inicio de sesión.
@@ -77,17 +90,20 @@ export async function enviarRechazo({
   nombreInstitucion,
   motivo,
 }: EnviarRechazoParams) {
+  const safeInstitucion = escapeHtml(nombreInstitucion)
+  const safeMotivo = motivo ? escapeHtml(motivo) : ''
+
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; background: #f8fafc;">
       <div style="background: white; border-radius: 12px; padding: 32px; border: 1px solid #e2e8f0;">
         <h1 style="color: #0f172a; font-size: 20px; margin: 0 0 8px 0;">Solicitud revisada</h1>
         <p style="color: #475569; font-size: 14px; line-height: 1.6;">
-          Hola <strong>${nombreInstitucion}</strong>,
+          Hola <strong>${safeInstitucion}</strong>,
         </p>
         <p style="color: #475569; font-size: 14px; line-height: 1.6;">
           Tu solicitud de acceso al sistema fue <strong style="color: #dc2626;">rechazada</strong>.
         </p>
-        ${motivo ? `<div style="background: #fef2f2; border-left: 3px solid #dc2626; padding: 12px 16px; margin: 16px 0; border-radius: 4px;"><p style="color: #7f1d1d; font-size: 13px; margin: 0;"><strong>Motivo:</strong> ${motivo}</p></div>` : ''}
+        ${safeMotivo ? `<div style="background: #fef2f2; border-left: 3px solid #dc2626; padding: 12px 16px; margin: 16px 0; border-radius: 4px;"><p style="color: #7f1d1d; font-size: 13px; margin: 0;"><strong>Motivo:</strong> ${safeMotivo}</p></div>` : ''}
         <p style="color: #475569; font-size: 14px; line-height: 1.6;">
           Si consideras que fue un error, contacta al NOC central al 800-4766-NOC.
         </p>
@@ -107,9 +123,6 @@ export async function enviarRechazo({
   })
 }
 
-// ============================================================
-// NUEVO: Recuperación de contraseña
-// ============================================================
 type EnviarRecuperacionParams = {
   destinatario: string
   nombreUsuario: string
@@ -121,12 +134,15 @@ export async function enviarRecuperacion({
   nombreUsuario,
   enlaceRecuperacion,
 }: EnviarRecuperacionParams) {
+  const safeUsuario = escapeHtml(nombreUsuario)
+  const safeEnlace = escapeHtml(enlaceRecuperacion)
+
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; background: #f8fafc;">
       <div style="background: white; border-radius: 12px; padding: 32px; border: 1px solid #e2e8f0;">
         <h1 style="color: #0f172a; font-size: 20px; margin: 0 0 8px 0;">Recuperación de contraseña</h1>
         <p style="color: #475569; font-size: 14px; line-height: 1.6;">
-          Hola <strong>${nombreUsuario}</strong>,
+          Hola <strong>${safeUsuario}</strong>,
         </p>
         <p style="color: #475569; font-size: 14px; line-height: 1.6;">
           Recibimos una solicitud para restablecer la contraseña de tu cuenta en el <strong>Sistema de Monitoreo Escolar</strong>.
@@ -135,7 +151,7 @@ export async function enviarRecuperacion({
           Haz clic en el siguiente botón para crear una nueva contraseña:
         </p>
         <div style="text-align: center; margin: 28px 0;">
-          <a href="${enlaceRecuperacion}" style="display: inline-block; background: #1848bb; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 14px; padding: 14px 32px; border-radius: 10px;">
+          <a href="${safeEnlace}" style="display: inline-block; background: #1848bb; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 14px; padding: 14px 32px; border-radius: 10px;">
             Restablecer mi contraseña
           </a>
         </div>
@@ -144,7 +160,7 @@ export async function enviarRecuperacion({
         </p>
         <div style="background: #f1f5f9; border-radius: 8px; padding: 12px; margin: 8px 0 20px 0;">
           <p style="color: #334155; font-family: monospace; font-size: 11px; word-break: break-all; margin: 0;">
-            ${enlaceRecuperacion}
+            ${safeEnlace}
           </p>
         </div>
         <p style="color: #475569; font-size: 13px; line-height: 1.6;">

@@ -22,9 +22,7 @@ import {
   faFileAlt,
   faPrint,
   faGraduationCap,
-  faQrcode,
   faKey,
-  faShieldHalved,
   faCamera,
   faBars,
   faSearch,
@@ -834,21 +832,6 @@ export default function EscuelaDashboard() {
                   </span>
                 )}
               </a>
-              <button
-                onClick={() => {
-                  setModalCodigoAcceso({ abierto: true })
-                  setMobileMenuOpen(false)
-                }}
-                className="flex items-center justify-between px-3 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium transition-all text-left w-full cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5">
-                  <FontAwesomeIcon icon={faShieldHalved} className="w-4 h-4 text-blue-600" />
-                  Pase Técnico (OTP/QR)
-                </span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                  Acceso
-                </span>
-              </button>
             </div>
           </nav>
         </div>
@@ -918,15 +901,6 @@ export default function EscuelaDashboard() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-            <button
-              onClick={() => setModalCodigoAcceso({ abierto: true })}
-              className="px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 active:scale-[0.99] transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-              title="Pase de acceso con código OTP o QR para técnicos"
-            >
-              <FontAwesomeIcon icon={faQrcode} className="text-[11px]" />
-              <span className="hidden sm:inline">Pase Técnico (QR)</span>
-              <span className="sm:hidden">Pase QR</span>
-            </button>
             <button
               onClick={() => setMostrarReportar(true)}
               className="px-2.5 sm:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 active:scale-[0.99] transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
