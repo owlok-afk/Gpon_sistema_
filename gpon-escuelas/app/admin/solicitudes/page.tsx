@@ -25,7 +25,9 @@ import {
   faEye,
   faMap,
   faClipboardList,
+  faFileExcel,
 } from '@fortawesome/free-solid-svg-icons'
+import { exportarAExcel } from '@/lib/exportExcel'
 
 type EstadoSolicitud = 'pendiente' | 'aprobada' | 'rechazada'
 
@@ -552,6 +554,30 @@ export default function AdminSolicitudes() {
     rechazada: solicitudes.filter((s) => s.estado === 'rechazada').length,
   }
 
+  function handleExportarExcel() {
+    const filas = filtradas.map((s) => ({
+      Institucion: s.nombre_institucion,
+      CCT: s.cct,
+      Correo: s.correo,
+      Director: s.director || '',
+      Telefono: s.telefono || '',
+      Domicilio: s.domicilio || '',
+      Matricula: s.matricula ?? '',
+      Zona: s.zona_escolar || '',
+      Turno: s.turno || '',
+      Estado: s.estado,
+      Fecha: new Date(s.created_at).toLocaleString('es-MX'),
+    }))
+    const ok = exportarAExcel(
+      filas,
+      'Solicitudes',
+      `GPON_Solicitudes_${new Date().toISOString().slice(0, 10)}.xlsx`
+    )
+    if (!ok) {
+      showAlert('No hay solicitudes visibles para exportar.', 'warning')
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#f8fafc]">
@@ -583,6 +609,15 @@ export default function AdminSolicitudes() {
           onSearchChange={setBusqueda}
           actionButton={
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportarExcel}
+                className="gpon-btn-outline-emerald"
+                title="Exportar solicitudes filtradas a Excel"
+              >
+                <FontAwesomeIcon icon={faFileExcel} className="text-xs" />
+                <span className="hidden sm:inline">Excel</span>
+              </button>
               <Link
                 href="/admin/mapa"
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all shadow-xs"

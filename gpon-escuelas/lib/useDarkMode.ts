@@ -7,13 +7,16 @@ export function useDarkMode() {
 
   useEffect(() => {
     const saved = localStorage.getItem('gpon_theme')
-    if (saved === 'dark' || (!saved && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      setIsDark(true)
-      document.documentElement.classList.add('dark')
-    } else {
-      setIsDark(false)
-      document.documentElement.classList.remove('dark')
-    }
+    const prefersDark =
+      saved === 'dark' ||
+      (!saved &&
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches)
+
+    document.documentElement.classList.toggle('dark', prefersDark)
+    queueMicrotask(() => {
+      setIsDark(prefersDark)
+    })
   }, [])
 
   function toggle() {

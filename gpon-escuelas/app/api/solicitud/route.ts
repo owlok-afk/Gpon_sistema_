@@ -1,12 +1,24 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const CCT_RE = /^[A-Z0-9-]{6,20}$/
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request)
+    const rl = checkRateLimit(`solicitud:${ip}`, 6, 15 * 60 * 1000)
+    if (!rl.allowed) {
+      return NextResponse.json(
+        {
+          error: `Demasiadas solicitudes desde tu red. Intenta de nuevo en ${rl.retryAfterSeconds} segundos.`,
+        },
+        { status: 429 }
+      )
+    }
+
     const body = await request.json()
 
     const {

@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabaseServer'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { encodeCommentWithPhoto } from '@/lib/ticketMedia'
+import {
+  enviarActualizacionTicketEscuela,
+  enviarAvisoAsignacionTicket,
+} from '@/lib/email'
 
 const ESTADOS_VALIDOS = [
   'abierto',
@@ -54,23 +59,35 @@ export async function PUT(
     }
 
     const body = await request.json()
-    const { estado, cuadrilla, comentario, programado_para } = body
+    const { estado, cuadrilla, comentario, programado_para, foto } = body
 
     if (!estado || !ESTADOS_VALIDOS.includes(estado)) {
       return NextResponse.json({ error: 'Estado inválido.' }, { status: 400 })
     }
 
-    if (perfil.role === 'tecnico') {
-      const { data: ticketExistente } = await supabaseAdmin
-        .from('tickets')
-        .select('id, cuadrilla, creado_por')
-        .eq('id', ticketId)
-        .maybeSingle()
-
-      if (!ticketExistente) {
-        return NextResponse.json({ error: 'Ticket no encontrado.' }, { status: 404 })
+    let comentarioFinal = ''
+    if (comentario || foto) {
+      try {
+        comentarioFinal = encodeCommentWithPhoto(comentario || '', foto ? String(foto) : null)
+      } catch (e) {
+        return NextResponse.json(
+          { error: e instanceof Error ? e.message : 'Imagen no válida.' },
+          { status: 400 }
+        )
       }
+    }
 
+    const { data: ticketExistente } = await supabaseAdmin
+      .from('tickets')
+      .select('id, folio, titulo, prioridad, estado, cuadrilla, creado_por, institucion_id')
+      .eq('id', ticketId)
+      .maybeSingle()
+
+    if (!ticketExistente) {
+      return NextResponse.json({ error: 'Ticket no encontrado.' }, { status: 404 })
+    }
+
+    if (perfil.role === 'tecnico') {
       const c = (ticketExistente.cuadrilla || '').toLowerCase()
       const matchNombre = perfil.full_name ? c.includes(perfil.full_name.toLowerCase()) : false
       const matchEmail = perfil.email ? c.includes(perfil.email.toLowerCase()) : false
@@ -125,12 +142,12 @@ export async function PUT(
       return NextResponse.json({ error: errUpd.message }, { status: 400 })
     }
 
-    if (comentario && comentario.trim() !== '') {
+    if (comentarioFinal) {
       await supabase.from('ticket_comentarios').insert({
         ticket_id: ticketId,
         autor_id: user.id,
         autor_rol: perfil.role,
-        contenido: comentario.trim(),
+        contenido: comentarioFinal,
         es_interno: false,
       })
     }
@@ -142,6 +159,78 @@ export async function PUT(
       contenido: `Estado cambiado a "${estado}"`,
       es_interno: true,
     })
+
+    // Notificaciones por correo sin bloquear respuesta si SMTP falla
+    try {
+      const instData = ticketActual.institucion_id
+        ? (
+            await supabaseAdmin
+              .from('instituciones')
+              .select('nombre, correo, profile_id')
+              .eq('id', ticketActual.institucion_id)
+              .maybeSingle()
+          ).data
+        : null
+
+      const nuevaCuadrilla = String(ticketActual.cuadrilla || '').trim()
+      if (
+        perfil.role === 'admin' &&
+        nuevaCuadrilla &&
+        nuevaCuadrilla !== String(ticketExistente.cuadrilla || '').trim()
+      ) {
+        const { data: tecnicos } = await supabaseAdmin
+          .from('profiles')
+          .select('full_name, email')
+          .eq('role', 'tecnico')
+          .eq('activo', true)
+
+        const qLower = nuevaCuadrilla.toLowerCase()
+        const tecDestino = (tecnicos || []).find(
+          (t) =>
+            (t.full_name && qLower.includes(t.full_name.toLowerCase())) ||
+            (t.email && qLower.includes(t.email.toLowerCase()))
+        )
+        if (tecDestino?.email) {
+          await enviarAvisoAsignacionTicket({
+            destinatario: tecDestino.email,
+            nombreTecnico: tecDestino.full_name || tecDestino.email,
+            folio: ticketActual.folio,
+            titulo: ticketActual.titulo,
+            plantel: instData?.nombre || 'Plantel educativo',
+            prioridad: ticketActual.prioridad,
+          })
+        }
+      }
+
+      if (
+        estado !== ticketExistente.estado &&
+        ['programado', 'resuelto'].includes(estado) &&
+        instData
+      ) {
+        let correoEscuela = instData.correo ? String(instData.correo).trim() : ''
+        if (!correoEscuela && instData.profile_id) {
+          const { data: profEsc } = await supabaseAdmin
+            .from('profiles')
+            .select('email')
+            .eq('id', instData.profile_id)
+            .maybeSingle()
+          correoEscuela = profEsc?.email || ''
+        }
+        if (correoEscuela) {
+          await enviarActualizacionTicketEscuela({
+            destinatario: correoEscuela,
+            nombreInstitucion: instData.nombre || 'Plantel Escolar',
+            folio: ticketActual.folio,
+            titulo: ticketActual.titulo,
+            nuevoEstado: estado,
+            programadoPara: ticketActual.programado_para,
+            comentario: comentario ? String(comentario).trim() : null,
+          })
+        }
+      }
+    } catch (errMail) {
+      console.warn('[api/ticket estado] Aviso por correo omitido:', errMail)
+    }
 
     return NextResponse.json({ ok: true, ticket: ticketActual })
   } catch (err) {

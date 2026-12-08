@@ -16,10 +16,19 @@ import {
   faCheck,
   faKey,
   faBell,
+  faCamera,
+  faMapMarkerAlt,
+  faPhone,
+  faChevronLeft,
+  faChevronRight,
+  faBuilding,
+  faMapMarkedAlt,
 } from '@fortawesome/free-solid-svg-icons'
 import ModalValidarAccesoTecnico from '@/components/ModalValidarAccesoTecnico'
+import TicketComentarioContenido from '@/components/TicketComentarioContenido'
+import { compressEvidenceImage } from '@/lib/ticketMedia'
 import { useSystemAlert } from '@/components/ui/AlertProvider'
-import type { Ticket, EstadoTicket } from '@/types'
+import type { Ticket, EstadoTicket, Comentario } from '@/types'
 
 type Profile = {
   id: string
@@ -33,6 +42,10 @@ type Institucion = {
   nombre: string
   cct: string | null
   domicilio: string | null
+  latitude: number | null
+  longitude: number | null
+  telefono: string | null
+  director: string | null
 }
 
 export default function TecnicoDashboardPage() {
@@ -50,8 +63,14 @@ export default function TecnicoDashboardPage() {
   const [ticketSeleccionado, setTicketSeleccionado] = useState<Ticket | null>(null)
   const [nuevoEstado, setNuevoEstado] = useState<EstadoTicket>('en_proceso')
   const [nuevoComentario, setNuevoComentario] = useState('')
+  const [fotoEvidencia, setFotoEvidencia] = useState<string | null>(null)
+  const [comprimiendoFoto, setComprimiendoFoto] = useState(false)
+  const [comentariosModal, setComentariosModal] = useState<Comentario[]>([])
+  const [cargandoComentarios, setCargandoComentarios] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [modalValidarAcceso, setModalValidarAcceso] = useState(false)
+  const [paginaActual, setPaginaActual] = useState(1)
+  const POR_PAGINA = 10
 
   function esMiTicket(t: Ticket, prof: Profile | null): boolean {
     if (!t.cuadrilla || !prof) return false
@@ -64,6 +83,14 @@ export default function TecnicoDashboardPage() {
   useEffect(() => {
     cargarDatos()
   }, [])
+
+  useEffect(() => {
+    if (ticketSeleccionado || modalValidarAcceso) return
+    const timer = setInterval(() => {
+      cargarDatos(true)
+    }, 12000)
+    return () => clearInterval(timer)
+  }, [ticketSeleccionado, modalValidarAcceso])
 
   async function cargarDatos(silencioso = false) {
     try {
@@ -105,7 +132,7 @@ export default function TecnicoDashboardPage() {
       // Cargar nombres de instituciones para enriquecer la vista
       const { data: insts } = await supabase
         .from('instituciones')
-        .select('id, nombre, cct, domicilio')
+        .select('id, nombre, cct, domicilio, latitude, longitude, telefono, director')
 
       if (insts) {
         const instMap: Record<number, Institucion> = {}
@@ -121,10 +148,39 @@ export default function TecnicoDashboardPage() {
     }
   }
 
-  function abrirModalActualizar(t: Ticket) {
+  async function abrirModalActualizar(t: Ticket) {
     setTicketSeleccionado(t)
     setNuevoEstado(t.estado === 'abierto' ? 'en_proceso' : t.estado)
     setNuevoComentario('')
+    setFotoEvidencia(null)
+    setCargandoComentarios(true)
+    try {
+      const { data } = await supabase
+        .from('ticket_comentarios')
+        .select('*')
+        .eq('ticket_id', t.id)
+        .order('created_at', { ascending: true })
+      setComentariosModal((data || []) as Comentario[])
+    } catch {
+      setComentariosModal([])
+    } finally {
+      setCargandoComentarios(false)
+    }
+  }
+
+  async function manejarFotoEvidencia(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setComprimiendoFoto(true)
+    try {
+      const dataUrl = await compressEvidenceImage(file)
+      setFotoEvidencia(dataUrl)
+    } catch (err: unknown) {
+      showAlert(err instanceof Error ? err.message : 'No se pudo procesar la foto', 'error')
+    } finally {
+      setComprimiendoFoto(false)
+      e.target.value = ''
+    }
   }
 
   async function guardarEstadoTicket() {
@@ -137,6 +193,7 @@ export default function TecnicoDashboardPage() {
         body: JSON.stringify({
           estado: nuevoEstado,
           comentario: nuevoComentario.trim() || undefined,
+          foto: fotoEvidencia,
         }),
       })
 
@@ -155,6 +212,7 @@ export default function TecnicoDashboardPage() {
             : t
         )
       )
+      setFotoEvidencia(null)
       setTicketSeleccionado(null)
       showAlert('Estado del ticket actualizado.', 'success')
     } catch (err: unknown) {
@@ -217,6 +275,19 @@ export default function TecnicoDashboardPage() {
       return matchBusqueda && matchEstado
     })
   }, [tickets, busqueda, filtroEstado, instituciones])
+
+  const totalPaginas = Math.max(1, Math.ceil(ticketsFiltrados.length / POR_PAGINA))
+  const paginaSegura = Math.min(paginaActual, totalPaginas)
+  const ticketsPaginados = ticketsFiltrados.slice(
+    (paginaSegura - 1) * POR_PAGINA,
+    paginaSegura * POR_PAGINA
+  )
+
+  const visitasProximas = useMemo(() => {
+    return tickets
+      .filter((t) => !['resuelto', 'cancelado'].includes(t.estado))
+      .slice(0, 4)
+  }, [tickets])
 
   if (loading) {
     return (
@@ -448,6 +519,167 @@ export default function TecnicoDashboardPage() {
             </div>
           )}
 
+          {/* VISTA 2 COLUMNAS: RUTA EN CAMPO + CENTRO DE ACCIONES */}
+          <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/70 dark:border-slate-700 p-5 shadow-sm flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Próximas Visitas y Ruta en Campo
+                  </h2>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Accesos rápidos a navegación GPS y estado de tus folios activos
+                  </p>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300 border border-blue-200/70 dark:border-blue-800">
+                  {visitasProximas.length} activos
+                </span>
+              </div>
+
+              {visitasProximas.length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center py-6 px-4 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/50 text-center">
+                  <FontAwesomeIcon icon={faCheckCircle} className="text-2xl text-emerald-500 mb-2" />
+                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    Sin visitas técnicas pendientes en ruta
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Cuando el NOC te asigne un folio aparecerá aquí con su enlace directo a Google Maps.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {visitasProximas.map((t) => {
+                    const inst = t.institucion_id ? instituciones[t.institucion_id] : null
+                    const mapsUrl =
+                      inst?.latitude != null && inst?.longitude != null
+                        ? `https://www.google.com/maps/dir/?api=1&destination=${inst.latitude},${inst.longitude}`
+                        : inst?.domicilio
+                        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${inst.nombre} ${inst.domicilio}`)}`
+                        : null
+                    return (
+                      <div
+                        key={t.id}
+                        className="rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40 p-3.5 flex flex-col justify-between gap-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="font-mono text-[11px] font-bold text-[#0066cc] dark:text-blue-300 block">
+                              {t.folio}
+                            </span>
+                            <h3 className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                              {inst?.nombre || 'Plantel no especificado'}
+                            </h3>
+                          </div>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                            {t.estado.replace('_', ' ')}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-1">
+                          {t.titulo}
+                        </p>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 space-y-0.5">
+                          <div className="truncate flex items-center gap-1.5">
+                            <FontAwesomeIcon icon={faMapMarkerAlt} className="text-slate-400 shrink-0" />
+                            <span className="truncate">{inst?.domicilio || 'Sin dirección registrada'}</span>
+                          </div>
+                          {inst?.telefono && (
+                            <div className="flex items-center gap-1.5">
+                              <FontAwesomeIcon icon={faPhone} className="text-slate-400 shrink-0" />
+                              <span>{inst.telefono}</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                          {mapsUrl ? (
+                            <a
+                              href={mapsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                            >
+                              <FontAwesomeIcon icon={faMapMarkerAlt} className="text-[10px]" />
+                              Cómo llegar
+                            </a>
+                          ) : (
+                            <span className="text-[10px] text-slate-400">Sin coordenadas</span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => abrirModalActualizar(t)}
+                            className="gpon-btn-outline-blue px-2.5 py-1 text-[11px]"
+                          >
+                            Actualizar
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/70 dark:border-slate-700 p-5 shadow-sm flex flex-col justify-between gap-4">
+              <div className="flex flex-col gap-3">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Centro de Acciones de Campo
+                </h2>
+                <div className="grid grid-cols-1 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalValidarAcceso(true)}
+                    className="gpon-btn-outline-emerald w-full justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      <FontAwesomeIcon icon={faKey} className="text-xs" />
+                      Validar Pase QR / OTP
+                    </span>
+                    <span className="text-[10px] opacity-80">En plantel →</span>
+                  </button>
+                  <Link
+                    href="/admin/mapa"
+                    className="gpon-btn-outline-blue w-full justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      <FontAwesomeIcon icon={faMapMarkedAlt} className="text-xs" />
+                      Ver Mapa de Planteles
+                    </span>
+                    <span className="text-[10px] opacity-80">GIS →</span>
+                  </Link>
+                  <Link
+                    href="/admin/instituciones"
+                    className="gpon-btn-secondary w-full justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      <FontAwesomeIcon icon={faBuilding} className="text-xs" />
+                      Directorio de Escuelas
+                    </span>
+                    <span className="text-[10px] opacity-80">Consultar →</span>
+                  </Link>
+                </div>
+              </div>
+
+              <div className="border-t border-slate-100 dark:border-slate-700 pt-3">
+                <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-2">
+                  Protocolo en sitio
+                </p>
+                <ol className="space-y-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                  <li className="flex items-start gap-2">
+                    <span className="w-4 h-4 rounded-full bg-blue-50 dark:bg-blue-950 text-[#0066cc] dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-bold text-[10px] flex items-center justify-center shrink-0">1</span>
+                    <span>Valida el código OTP/QR al ingresar a la escuela.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="w-4 h-4 rounded-full bg-blue-50 dark:bg-blue-950 text-[#0066cc] dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-bold text-[10px] flex items-center justify-center shrink-0">2</span>
+                    <span>Cambia el folio a <strong>En sitio</strong> mientras diagnosticas.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="w-4 h-4 rounded-full bg-blue-50 dark:bg-blue-950 text-[#0066cc] dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-bold text-[10px] flex items-center justify-center shrink-0">3</span>
+                    <span>Adjunta foto de potencia/ONT al marcar como resuelto.</span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+          </section>
+
           {/* LISTADO DE TICKETS DE CAMPO */}
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/70 dark:border-slate-700 p-4 md:p-6 shadow-sm flex flex-col gap-5">
             {/* ENCABEZADO Y FILTROS */}
@@ -469,7 +701,10 @@ export default function TecnicoDashboardPage() {
               {/* TABS DE FILTRO */}
               <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 <button
-                  onClick={() => setFiltroEstado('pendientes')}
+                  onClick={() => {
+                    setFiltroEstado('pendientes')
+                    setPaginaActual(1)
+                  }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
                     filtroEstado === 'pendientes'
                       ? 'border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
@@ -479,7 +714,10 @@ export default function TecnicoDashboardPage() {
                   Pendientes ({kpis.activos})
                 </button>
                 <button
-                  onClick={() => setFiltroEstado('en_curso')}
+                  onClick={() => {
+                    setFiltroEstado('en_curso')
+                    setPaginaActual(1)
+                  }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
                     filtroEstado === 'en_curso'
                       ? 'border-[#0066cc]/45 bg-blue-50/70 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300'
@@ -489,7 +727,10 @@ export default function TecnicoDashboardPage() {
                   En Ruta / Sitio ({kpis.enProceso})
                 </button>
                 <button
-                  onClick={() => setFiltroEstado('resueltos')}
+                  onClick={() => {
+                    setFiltroEstado('resueltos')
+                    setPaginaActual(1)
+                  }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
                     filtroEstado === 'resueltos'
                       ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
@@ -499,7 +740,10 @@ export default function TecnicoDashboardPage() {
                   Resueltos ({kpis.resueltos})
                 </button>
                 <button
-                  onClick={() => setFiltroEstado('todos')}
+                  onClick={() => {
+                    setFiltroEstado('todos')
+                    setPaginaActual(1)
+                  }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
                     filtroEstado === 'todos'
                       ? 'border-slate-400 dark:border-slate-500 bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-white'
@@ -537,7 +781,7 @@ export default function TecnicoDashboardPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-700 bg-white dark:bg-slate-800">
-                    {ticketsFiltrados.map((t) => {
+                    {ticketsPaginados.map((t) => {
                       const inst = t.institucion_id ? instituciones[t.institucion_id] : null
                       return (
                         <tr
@@ -625,6 +869,39 @@ export default function TecnicoDashboardPage() {
                     })}
                   </tbody>
                 </table>
+              </div>
+            )}
+
+            {ticketsFiltrados.length > POR_PAGINA && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
+                <span>
+                  Mostrando {(paginaSegura - 1) * POR_PAGINA + 1}–
+                  {Math.min(paginaSegura * POR_PAGINA, ticketsFiltrados.length)} de{' '}
+                  {ticketsFiltrados.length} tickets
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}
+                    disabled={paginaSegura <= 1}
+                    className="gpon-btn-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    <FontAwesomeIcon icon={faChevronLeft} className="text-[10px]" />
+                    Anterior
+                  </button>
+                  <span className="px-2 font-semibold text-slate-700 dark:text-slate-200">
+                    {paginaSegura} / {totalPaginas}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}
+                    disabled={paginaSegura >= totalPaginas}
+                    className="gpon-btn-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    Siguiente
+                    <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -740,6 +1017,69 @@ export default function TecnicoDashboardPage() {
                   placeholder="Ej: Se reemplazó conector SC/APC en roseta y se verificó potencia Rx a -19.4 dBm."
                   className="gpon-input resize-none"
                 />
+              </div>
+
+              <div>
+                <label className="gpon-label">
+                  Evidencia de reparación <span className="text-[11px] font-normal text-slate-400">(opcional)</span>
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="gpon-btn-outline-blue cursor-pointer">
+                    <FontAwesomeIcon icon={faCamera} className="text-[11px]" />
+                    {comprimiendoFoto ? 'Procesando foto...' : fotoEvidencia ? 'Cambiar foto' : 'Adjuntar evidencia'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={manejarFotoEvidencia}
+                      disabled={comprimiendoFoto || guardando}
+                      className="hidden"
+                    />
+                  </label>
+                  {fotoEvidencia && (
+                    <div className="flex items-center gap-2">
+                      <img
+                        src={fotoEvidencia}
+                        alt="Evidencia técnica"
+                        className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFotoEvidencia(null)}
+                        className="text-xs text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="gpon-label">Historial reciente y evidencia</label>
+                {cargandoComentarios ? (
+                  <p className="text-xs text-slate-400 py-2">Cargando comentarios...</p>
+                ) : comentariosModal.length === 0 ? (
+                  <p className="text-xs text-slate-400 py-2">Sin comentarios registrados aún.</p>
+                ) : (
+                  <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                    {comentariosModal.map((c) => (
+                      <div
+                        key={c.id}
+                        className="rounded-lg p-2.5 text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700"
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="font-semibold text-slate-700 dark:text-slate-200 capitalize">
+                            {c.autor_rol || 'Usuario'}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {new Date(c.created_at).toLocaleString('es-MX')}
+                          </span>
+                        </div>
+                        <TicketComentarioContenido contenido={c.contenido} />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">

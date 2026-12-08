@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
 import {
   faSearch,
@@ -9,6 +9,7 @@ import {
   faBars,
 } from '@fortawesome/free-solid-svg-icons'
 import { useDarkMode } from '@/lib/useDarkMode'
+import ModalCambiarPassword from '@/components/ModalCambiarPassword'
 import type { AdminProfileUser } from './AdminSidebar'
 
 type AdminHeaderProps = {
@@ -31,6 +32,7 @@ export default function AdminHeader({
   children,
 }: AdminHeaderProps) {
   const { isDark, toggle } = useDarkMode()
+  const [modalMiCuenta, setModalMiCuenta] = useState(false)
 
   const iniciales = (profile?.full_name || profile?.email || 'AD')
     .split(' ')
@@ -96,9 +98,14 @@ export default function AdminHeader({
 
         <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1 hidden sm:block"></div>
 
-        {/* CHIP DE USUARIO */}
-        <div className="flex items-center gap-2.5 pl-1">
-          <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center font-semibold text-xs text-slate-700 dark:text-slate-200 flex-shrink-0">
+        {/* CHIP DE USUARIO (abre Mi Cuenta / Cambiar contraseña) */}
+        <button
+          type="button"
+          onClick={() => setModalMiCuenta(true)}
+          title="Mi cuenta y contraseña"
+          className="flex items-center gap-2.5 pl-1.5 pr-2 py-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        >
+          <div className="w-8 h-8 rounded-full bg-blue-50/70 dark:bg-blue-950/50 border border-[#0066cc]/25 flex items-center justify-center font-semibold text-xs text-[#0066cc] dark:text-blue-300 flex-shrink-0">
             {iniciales}
           </div>
           <div className="hidden md:flex flex-col text-left">
@@ -106,11 +113,20 @@ export default function AdminHeader({
               {profile?.full_name || 'Administrador'}
             </span>
             <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-              {profile?.role === 'admin' ? 'NOC Central' : profile?.role || 'Admin'}
+              {profile?.role === 'admin' ? 'NOC Central' : profile?.role || 'Admin'} · Mi cuenta
             </span>
           </div>
-        </div>
+        </button>
       </div>
+
+      {modalMiCuenta && (
+        <ModalCambiarPassword
+          email={profile?.email}
+          nombre={profile?.full_name}
+          rol={profile?.role}
+          onClose={() => setModalMiCuenta(false)}
+        />
+      )}
     </header>
   )
 }

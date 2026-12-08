@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabaseServer'
+import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { enviarActualizacionTicketEscuela } from '@/lib/email'
 
 export async function POST(
   request: Request,
@@ -86,6 +88,40 @@ export async function POST(
       contenido: detalles,
       es_interno: false,
     })
+
+    try {
+      if (ticketActualizado?.institucion_id) {
+        const { data: inst } = await supabaseAdmin
+          .from('instituciones')
+          .select('nombre, correo, profile_id')
+          .eq('id', ticketActualizado.institucion_id)
+          .maybeSingle()
+
+        let correoDest = inst?.correo ? String(inst.correo).trim() : ''
+        if (!correoDest && inst?.profile_id) {
+          const { data: profEsc } = await supabaseAdmin
+            .from('profiles')
+            .select('email')
+            .eq('id', inst.profile_id)
+            .maybeSingle()
+          correoDest = profEsc?.email || ''
+        }
+
+        if (correoDest) {
+          await enviarActualizacionTicketEscuela({
+            destinatario: correoDest,
+            nombreInstitucion: inst?.nombre || 'Plantel Escolar',
+            folio: ticketActualizado.folio,
+            titulo: ticketActualizado.titulo,
+            nuevoEstado: 'programado',
+            programadoPara: ticketActualizado.programado_para,
+            comentario: descripcion ? String(descripcion).trim() : null,
+          })
+        }
+      }
+    } catch (errMail) {
+      console.warn('[api/ticket agendar] Aviso por correo omitido:', errMail)
+    }
 
     return NextResponse.json({ ok: true, ticket: ticketActualizado })
   } catch (err) {

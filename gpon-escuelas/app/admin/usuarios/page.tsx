@@ -32,6 +32,8 @@ import {
   faInfoCircle,
   faGraduationCap,
   faAddressCard,
+  faChevronLeft,
+  faChevronRight,
 } from '@fortawesome/free-solid-svg-icons'
 import type { Profile, Rol } from '@/types'
 
@@ -64,6 +66,8 @@ export default function AdminUsuariosPage() {
   const [busqueda, setBusqueda] = useState('')
   const [filtroRol, setFiltroRol] = useState<'todos' | Rol>('todos')
   const [filtroEstado, setFiltroEstado] = useState<'todos' | 'activos' | 'inactivos'>('todos')
+  const [paginaActual, setPaginaActual] = useState(1)
+  const POR_PAGINA = 15
 
   // Modales
   const [mostrarCrear, setMostrarCrear] = useState(false)
@@ -393,6 +397,13 @@ export default function AdminUsuariosPage() {
     })
   }, [usuarios, filtroRol, filtroEstado, busqueda])
 
+  const totalPaginas = Math.max(1, Math.ceil(usuariosFiltrados.length / POR_PAGINA))
+  const paginaSegura = Math.min(paginaActual, totalPaginas)
+  const usuariosPaginados = usuariosFiltrados.slice(
+    (paginaSegura - 1) * POR_PAGINA,
+    paginaSegura * POR_PAGINA
+  )
+
   // Conteos
   const conteos = useMemo(() => {
     const total = usuarios.length
@@ -655,7 +666,7 @@ export default function AdminUsuariosPage() {
                       </td>
                     </tr>
                   ) : (
-                    usuariosFiltrados.map((u) => {
+                    usuariosPaginados.map((u) => {
                       const rolCfg = getRolConfig(u.role)
                       const userInit = (u.full_name || u.email || 'U')
                         .split(' ')
@@ -792,6 +803,38 @@ export default function AdminUsuariosPage() {
                 </tbody>
               </table>
             </div>
+
+            {usuariosFiltrados.length > POR_PAGINA && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 md:px-6 py-3 border-t border-slate-100 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+                <span>
+                  Mostrando {(paginaSegura - 1) * POR_PAGINA + 1}–
+                  {Math.min(paginaSegura * POR_PAGINA, usuariosFiltrados.length)} de {usuariosFiltrados.length} usuarios
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}
+                    disabled={paginaSegura <= 1}
+                    className="gpon-btn-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    <FontAwesomeIcon icon={faChevronLeft} className="text-[10px]" />
+                    Anterior
+                  </button>
+                  <span className="px-2 font-semibold text-slate-700 dark:text-slate-200">
+                    {paginaSegura} / {totalPaginas}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}
+                    disabled={paginaSegura >= totalPaginas}
+                    className="gpon-btn-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    Siguiente
+                    <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </main>
 

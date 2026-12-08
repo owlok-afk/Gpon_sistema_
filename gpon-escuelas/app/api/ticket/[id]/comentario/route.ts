@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabaseServer'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { encodeCommentWithPhoto } from '@/lib/ticketMedia'
 
 export async function POST(
   request: Request,
@@ -70,10 +71,20 @@ export async function POST(
     }
 
     const body = await request.json()
-    const { contenido, es_interno } = body
+    const { contenido, es_interno, foto } = body
 
-    if (!contenido || String(contenido).trim() === '') {
-      return NextResponse.json({ error: 'El comentario no puede estar vacío.' }, { status: 400 })
+    let contenidoFinal = ''
+    try {
+      contenidoFinal = encodeCommentWithPhoto(contenido || '', foto ? String(foto) : null)
+    } catch (e) {
+      return NextResponse.json(
+        { error: e instanceof Error ? e.message : 'Imagen no válida.' },
+        { status: 400 }
+      )
+    }
+
+    if (!contenidoFinal) {
+      return NextResponse.json({ error: 'El comentario o evidencia no puede estar vacío.' }, { status: 400 })
     }
 
     const internoFinal = perfil.role === 'escuela' ? false : !!es_interno
@@ -84,7 +95,7 @@ export async function POST(
         ticket_id: ticketId,
         autor_id: user.id,
         autor_rol: perfil.role,
-        contenido: String(contenido).trim(),
+        contenido: contenidoFinal,
         es_interno: internoFinal,
       })
       .select()

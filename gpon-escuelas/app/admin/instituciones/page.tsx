@@ -28,7 +28,11 @@ import {
   faRoute,
   faFilter,
   faSchool,
+  faFileExcel,
+  faChevronLeft,
+  faChevronRight,
 } from '@fortawesome/free-solid-svg-icons'
+import { exportarAExcel } from '@/lib/exportExcel'
 import type { Profile, Institucion, EstadoVinculacion } from '@/types'
 
 // Dynamic import para MapaDinamico (Leaflet no soporta SSR)
@@ -104,6 +108,8 @@ function InstitucionesContent() {
   const [busqueda, setBusqueda] = useState(searchParams?.get('buscar') || '')
   const [filtroEstado, setFiltroEstado] = useState<EstadoVinculacion | 'todas'>('todas')
   const [filtroGPS, setFiltroGPS] = useState<'todas' | 'con_gps' | 'sin_gps'>('todas')
+  const [paginaActual, setPaginaActual] = useState(1)
+  const POR_PAGINA = 12
 
   // Modales
   const [modalFormulario, setModalFormulario] = useState(false)
@@ -332,6 +338,35 @@ function InstitucionesContent() {
     })
   }, [instituciones, busqueda, filtroEstado, filtroGPS])
 
+  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / POR_PAGINA))
+  const paginaSegura = Math.min(paginaActual, totalPaginas)
+  const filtradasPaginadas = filtradas.slice(
+    (paginaSegura - 1) * POR_PAGINA,
+    paginaSegura * POR_PAGINA
+  )
+
+  function handleExportarExcel() {
+    const filas = filtradas.map((i) => ({
+      Nombre: i.nombre,
+      CCT: i.cct || '',
+      Estado: i.estado_vinculacion,
+      Director: i.director || '',
+      Telefono: i.telefono || '',
+      Correo: i.correo || '',
+      Domicilio: i.domicilio || '',
+      Latitud: i.latitude ?? '',
+      Longitud: i.longitude ?? '',
+    }))
+    const ok = exportarAExcel(
+      filas,
+      'Instituciones',
+      `GPON_Instituciones_${new Date().toISOString().slice(0, 10)}.xlsx`
+    )
+    if (!ok) {
+      showAlert('No hay instituciones visibles para exportar.', 'warning')
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#f8fafc] dark:bg-slate-900">
@@ -363,6 +398,15 @@ function InstitucionesContent() {
           onToggleMobileMenu={() => setMobileMenuOpen(true)}
           actionButton={
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportarExcel}
+                className="gpon-btn-outline-emerald"
+                title="Exportar padrón filtrado a Excel"
+              >
+                <FontAwesomeIcon icon={faFileExcel} className="text-xs" />
+                <span className="hidden sm:inline">Excel</span>
+              </button>
               <Link
                 href="/admin/mapa"
                 className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all shadow-xs"
@@ -373,7 +417,7 @@ function InstitucionesContent() {
               {profile?.role === 'admin' && (
                 <button
                   onClick={nuevaEscuela}
-                  className="px-3.5 md:px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 active:scale-[0.99] transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="gpon-btn-outline-blue"
                 >
                   <FontAwesomeIcon icon={faPlus} className="text-xs" />
                   <span className="hidden sm:inline">Añadir Escuela</span>
@@ -570,7 +614,7 @@ function InstitucionesContent() {
                       </td>
                     </tr>
                   ) : (
-                    filtradas.map((inst) => (
+                    filtradasPaginadas.map((inst) => (
                       <tr
                         key={inst.id}
                         className="hover:bg-slate-50/80 dark:hover:bg-slate-700/50 transition-colors"
@@ -677,6 +721,38 @@ function InstitucionesContent() {
                 </tbody>
               </table>
             </div>
+
+            {filtradas.length > POR_PAGINA && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 md:px-6 py-3 border-t border-slate-100 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+                <span>
+                  Mostrando {(paginaSegura - 1) * POR_PAGINA + 1}–
+                  {Math.min(paginaSegura * POR_PAGINA, filtradas.length)} de {filtradas.length} instituciones
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}
+                    disabled={paginaSegura <= 1}
+                    className="gpon-btn-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    <FontAwesomeIcon icon={faChevronLeft} className="text-[10px]" />
+                    Anterior
+                  </button>
+                  <span className="px-2 font-semibold text-slate-700 dark:text-slate-200">
+                    {paginaSegura} / {totalPaginas}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}
+                    disabled={paginaSegura >= totalPaginas}
+                    className="gpon-btn-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    Siguiente
+                    <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </main>
 

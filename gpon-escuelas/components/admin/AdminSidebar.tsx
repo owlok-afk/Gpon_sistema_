@@ -41,22 +41,13 @@ export default function AdminSidebar({
   const router = useRouter()
   const pathname = usePathname()
 
-  const [localProfile, setLocalProfile] = useState<AdminProfileUser | null>(propProfile || null)
-  const [solicitudesCount, setSolicitudesCount] = useState<number>(propSolicitudes ?? 0)
-  const [ticketsCount, setTicketsCount] = useState<number>(propTickets ?? 0)
+  const [fetchedProfile, setFetchedProfile] = useState<AdminProfileUser | null>(null)
+  const [fetchedSolicitudes, setFetchedSolicitudes] = useState<number>(0)
+  const [fetchedTickets, setFetchedTickets] = useState<number>(0)
 
-  // Sincronizar props cuando cambien
-  useEffect(() => {
-    if (propProfile) setLocalProfile(propProfile)
-  }, [propProfile])
-
-  useEffect(() => {
-    if (propSolicitudes !== undefined) setSolicitudesCount(propSolicitudes)
-  }, [propSolicitudes])
-
-  useEffect(() => {
-    if (propTickets !== undefined) setTicketsCount(propTickets)
-  }, [propTickets])
+  const localProfile = propProfile || fetchedProfile
+  const solicitudesCount = propSolicitudes ?? fetchedSolicitudes
+  const ticketsCount = propTickets ?? fetchedTickets
 
   // Cargar datos si no vienen por props
   useEffect(() => {
@@ -74,7 +65,7 @@ export default function AdminSidebar({
               .eq('id', user.id)
               .single()
             if (!cancel && data) {
-              setLocalProfile(data as AdminProfileUser)
+              setFetchedProfile(data as AdminProfileUser)
               rolActual = data.role || null
             }
           }
@@ -85,7 +76,7 @@ export default function AdminSidebar({
             .from('solicitudes')
             .select('*', { count: 'exact', head: true })
             .eq('estado', 'pendiente')
-          if (!cancel && count !== null) setSolicitudesCount(count)
+          if (!cancel && count !== null) setFetchedSolicitudes(count)
         }
 
         if (propTickets === undefined) {
@@ -109,7 +100,7 @@ export default function AdminSidebar({
                   const matchCuadrilla = Boolean(c && ((fn && c.includes(fn)) || (em && c.includes(em))))
                   return matchCuadrilla || t.creado_por === tecUser.id
                 }).length
-                setTicketsCount(propios)
+                setFetchedTickets(propios)
               }
             }
           } else {
@@ -117,7 +108,7 @@ export default function AdminSidebar({
               .from('tickets')
               .select('*', { count: 'exact', head: true })
               .eq('estado', 'abierto')
-            if (!cancel && count !== null) setTicketsCount(count)
+            if (!cancel && count !== null) setFetchedTickets(count)
           }
         }
       } catch (err) {

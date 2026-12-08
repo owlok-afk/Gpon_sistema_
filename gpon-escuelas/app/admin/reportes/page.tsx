@@ -21,10 +21,16 @@ import {
   faRotate,
   faCalendarAlt,
   faCamera,
+  faFileExcel,
+  faChevronLeft,
+  faChevronRight,
 } from '@fortawesome/free-solid-svg-icons'
+import { exportarAExcel } from '@/lib/exportExcel'
+import { useSystemAlert } from '@/components/ui/AlertProvider'
 
 export default function AdminReportesPage() {
   const router = useRouter()
+  const { showAlert } = useSystemAlert()
   const [profile, setProfile] = useState<any>(null)
   const [reportes, setReportes] = useState<ReporteUsoCompleto[]>([])
   const [loading, setLoading] = useState(true)
@@ -34,6 +40,8 @@ export default function AdminReportesPage() {
   const [reporteSeleccionado, setReporteSeleccionado] = useState<ReporteUsoCompleto | null>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [actualizandoId, setActualizandoId] = useState<number | null>(null)
+  const [paginaActual, setPaginaActual] = useState(1)
+  const POR_PAGINA = 12
 
   useEffect(() => {
     cargar()
@@ -122,6 +130,35 @@ export default function AdminReportesPage() {
     excelente: reportes.filter((r) => r.calidad_servicio === 'excelente' || r.calidad_servicio === 'buena').length,
   }
 
+  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA))
+  const paginaSegura = Math.min(paginaActual, totalPaginas)
+  const filtradosPaginados = filtrados.slice(
+    (paginaSegura - 1) * POR_PAGINA,
+    paginaSegura * POR_PAGINA
+  )
+
+  function handleExportarExcel() {
+    const filas = filtrados.map((r) => ({
+      Folio: `REP-${r.id.toString().padStart(5, '0')}`,
+      Escuela: r.institucion?.nombre || '',
+      CCT: r.institucion?.cct || '',
+      CicloEscolar: r.ciclo_escolar,
+      Periodo: r.periodo,
+      CalidadServicio: r.calidad_servicio || '',
+      Responsable: r.responsable_nombre || '',
+      Estado: r.estado,
+      Fecha: new Date(r.created_at).toLocaleString('es-MX'),
+    }))
+    const ok = exportarAExcel(
+      filas,
+      'Reportes_Semestrales',
+      `GPON_Reportes_Semestrales_${new Date().toISOString().slice(0, 10)}.xlsx`
+    )
+    if (!ok) {
+      showAlert('No hay reportes visibles para exportar.', 'warning')
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-[#f8fafc] dark:bg-slate-900">
@@ -149,14 +186,25 @@ export default function AdminReportesPage() {
           searchValue={busqueda}
           onSearchChange={setBusqueda}
           actionButton={
-            <button
-              onClick={cargar}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all shadow-xs"
-              title="Refrescar lista"
-            >
-              <FontAwesomeIcon icon={faRotate} className="text-xs" />
-              <span>Actualizar</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportarExcel}
+                className="gpon-btn-outline-emerald"
+                title="Exportar reportes filtrados a Excel"
+              >
+                <FontAwesomeIcon icon={faFileExcel} className="text-xs" />
+                <span className="hidden sm:inline">Excel</span>
+              </button>
+              <button
+                onClick={cargar}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all shadow-xs cursor-pointer"
+                title="Refrescar lista"
+              >
+                <FontAwesomeIcon icon={faRotate} className="text-xs" />
+                <span>Actualizar</span>
+              </button>
+            </div>
           }
         />
 
@@ -331,7 +379,7 @@ export default function AdminReportesPage() {
                       </td>
                     </tr>
                   ) : (
-                    filtrados.map((r) => {
+                    filtradosPaginados.map((r) => {
                       return (
                         <tr key={r.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
                           <td className="py-3.5 px-4 font-mono font-bold text-blue-900 dark:text-blue-400 whitespace-nowrap">
@@ -425,6 +473,38 @@ export default function AdminReportesPage() {
                 </tbody>
               </table>
             </div>
+
+            {filtrados.length > POR_PAGINA && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
+                <span>
+                  Mostrando {(paginaSegura - 1) * POR_PAGINA + 1}–
+                  {Math.min(paginaSegura * POR_PAGINA, filtrados.length)} de {filtrados.length} reportes
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}
+                    disabled={paginaSegura <= 1}
+                    className="gpon-btn-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    <FontAwesomeIcon icon={faChevronLeft} className="text-[10px]" />
+                    Anterior
+                  </button>
+                  <span className="px-2 font-semibold text-slate-700 dark:text-slate-200">
+                    {paginaSegura} / {totalPaginas}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}
+                    disabled={paginaSegura >= totalPaginas}
+                    className="gpon-btn-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    Siguiente
+                    <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </main>
 

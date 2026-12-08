@@ -26,7 +26,15 @@ import {
   faUser,
   faBuilding,
   faLock,
+  faCamera,
+  faImage,
+  faFileExcel,
+  faChevronLeft,
+  faChevronRight,
 } from '@fortawesome/free-solid-svg-icons'
+import TicketComentarioContenido from '@/components/TicketComentarioContenido'
+import { compressEvidenceImage } from '@/lib/ticketMedia'
+import { exportarAExcel } from '@/lib/exportExcel'
 
 type TipoTicket = 'incidencia' | 'mantenimiento'
 type EstadoTicket =
@@ -158,6 +166,8 @@ function ModalCrearTicket({
   const [descripcion, setDescripcion] = useState('')
   const [categoria, setCategoria] = useState('')
   const [prioridad, setPrioridad] = useState<Prioridad>('media')
+  const [foto, setFoto] = useState<string | null>(null)
+  const [comprimiendoFoto, setComprimiendoFoto] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -170,6 +180,22 @@ function ModalCrearTicket({
     'configuracion',
     'otro',
   ]
+
+  async function manejarFoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setError(null)
+    setComprimiendoFoto(true)
+    try {
+      const dataUrl = await compressEvidenceImage(file)
+      setFoto(dataUrl)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'No se pudo procesar la foto')
+    } finally {
+      setComprimiendoFoto(false)
+      e.target.value = ''
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -196,6 +222,7 @@ function ModalCrearTicket({
           descripcion,
           categoria,
           prioridad,
+          foto,
         }),
       })
       const json = await res.json()
@@ -339,6 +366,41 @@ function ModalCrearTicket({
               ))}
             </div>
           </div>
+
+          <div>
+            <label className="gpon-label">
+              Evidencia fotográfica <span className="text-[11px] font-normal text-slate-400">(opcional)</span>
+            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="gpon-btn-outline-blue cursor-pointer">
+                <FontAwesomeIcon icon={faCamera} className="text-[11px]" />
+                {comprimiendoFoto ? 'Procesando foto...' : foto ? 'Cambiar foto' : 'Adjuntar foto'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={manejarFoto}
+                  disabled={comprimiendoFoto || guardando}
+                  className="hidden"
+                />
+              </label>
+              {foto && (
+                <div className="flex items-center gap-2">
+                  <img
+                    src={foto}
+                    alt="Evidencia adjunta"
+                    className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setFoto(null)}
+                    className="text-xs text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -390,6 +452,8 @@ function ModalDetalleTicket({
   const [estado, setEstado] = useState<EstadoTicket>(ticket.estado)
   const [cuadrilla, setCuadrilla] = useState(ticket.cuadrilla || '')
   const [comentario, setComentario] = useState('')
+  const [fotoComentario, setFotoComentario] = useState<string | null>(null)
+  const [comprimiendoFoto, setComprimiendoFoto] = useState(false)
   const [esInterno, setEsInterno] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [enviandoComentario, setEnviandoComentario] = useState(false)
@@ -444,18 +508,38 @@ function ModalDetalleTicket({
     }
   }
 
+  async function manejarFotoComentario(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setComprimiendoFoto(true)
+    try {
+      const dataUrl = await compressEvidenceImage(file)
+      setFotoComentario(dataUrl)
+    } catch (err: unknown) {
+      showAlert(err instanceof Error ? err.message : 'No se pudo procesar la foto', 'error')
+    } finally {
+      setComprimiendoFoto(false)
+      e.target.value = ''
+    }
+  }
+
   async function enviarComentario() {
-    if (!comentario.trim()) return
+    if (!comentario.trim() && !fotoComentario) return
     setEnviandoComentario(true)
     try {
       const res = await fetch(`/api/ticket/${ticket.id}/comentario`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contenido: comentario, es_interno: esInterno }),
+        body: JSON.stringify({
+          contenido: comentario.trim() || 'Evidencia fotográfica adjunta',
+          foto: fotoComentario,
+          es_interno: esInterno,
+        }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Error')
       setComentario('')
+      setFotoComentario(null)
       setEsInterno(false)
       onActualizado()
     } catch (err: any) {
@@ -718,7 +802,7 @@ function ModalDetalleTicket({
                       {new Date(c.created_at).toLocaleString('es-MX')}
                     </span>
                   </div>
-                  <p className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{c.contenido}</p>
+                  <TicketComentarioContenido contenido={c.contenido} />
                 </div>
               ))}
             </div>
@@ -733,22 +817,50 @@ function ModalDetalleTicket({
               placeholder="Escribe un comentario..."
               className="gpon-input resize-none"
             />
-            <div className="flex items-center justify-between mt-2">
-              {puedeEditar && (
-                <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+            {fotoComentario && (
+              <div className="mt-2 flex items-center gap-2">
+                <img
+                  src={fotoComentario}
+                  alt="Vista previa"
+                  className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
+                />
+                <button
+                  type="button"
+                  onClick={() => setFotoComentario(null)}
+                  className="text-xs text-rose-600 hover:underline cursor-pointer"
+                >
+                  Quitar foto
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
+              <div className="flex items-center gap-3 flex-wrap">
+                <label className="gpon-btn-secondary cursor-pointer text-xs">
+                  <FontAwesomeIcon icon={faImage} className="text-[11px]" />
+                  {comprimiendoFoto ? 'Procesando...' : 'Foto'}
                   <input
-                    type="checkbox"
-                    checked={esInterno}
-                    onChange={(e) => setEsInterno(e.target.checked)}
-                    className="rounded border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[#0066cc]"
+                    type="file"
+                    accept="image/*"
+                    onChange={manejarFotoComentario}
+                    disabled={comprimiendoFoto || enviandoComentario}
+                    className="hidden"
                   />
-                  Comentario interno (no lo ve la escuela)
                 </label>
-              )}
-              {!puedeEditar && <span></span>}
+                {puedeEditar && (
+                  <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={esInterno}
+                      onChange={(e) => setEsInterno(e.target.checked)}
+                      className="rounded border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-[#0066cc]"
+                    />
+                    Interno (solo equipo)
+                  </label>
+                )}
+              </div>
               <button
                 onClick={enviarComentario}
-                disabled={enviandoComentario || !comentario.trim()}
+                disabled={enviandoComentario || (!comentario.trim() && !fotoComentario)}
                 className="gpon-btn-primary"
               >
                 <FontAwesomeIcon icon={faPaperPlane} className="text-[10px]" />
@@ -781,14 +893,24 @@ export default function AdminTickets() {
   const [cargandoComentarios, setCargandoComentarios] = useState(false)
   const [mostrarCrear, setMostrarCrear] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [paginaActual, setPaginaActual] = useState(1)
+  const POR_PAGINA = 12
 
   useEffect(() => {
     cargar()
   }, [])
 
-  async function cargar() {
+  useEffect(() => {
+    if (seleccionado || mostrarCrear) return
+    const timer = setInterval(() => {
+      cargar(true)
+    }, 15000)
+    return () => clearInterval(timer)
+  }, [seleccionado, mostrarCrear])
+
+  async function cargar(silencioso = false) {
     try {
-      setLoading(true)
+      if (!silencioso) setLoading(true)
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
         router.push('/login')
@@ -842,7 +964,7 @@ export default function AdminTickets() {
     } catch (err) {
       console.error(err)
     } finally {
-      setLoading(false)
+      if (!silencioso) setLoading(false)
     }
   }
 
@@ -921,6 +1043,35 @@ export default function AdminTickets() {
     })
   }, [tickets, busqueda, filtroEstado, filtroTipo])
 
+  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA))
+  const paginaSegura = Math.min(paginaActual, totalPaginas)
+  const ticketsPaginados = filtrados.slice(
+    (paginaSegura - 1) * POR_PAGINA,
+    paginaSegura * POR_PAGINA
+  )
+
+  function handleExportarExcel() {
+    const filas = filtrados.map((t) => {
+      const inst = instituciones.find((i) => i.id === t.institucion_id)
+      return {
+        Folio: t.folio,
+        Tipo: t.tipo,
+        Plantel: inst?.nombre || 'Sin plantel',
+        CCT: inst?.cct || '',
+        Titulo: t.titulo,
+        Categoria: t.categoria || '',
+        Prioridad: t.prioridad,
+        Estado: t.estado,
+        Cuadrilla: t.cuadrilla || '',
+        Fecha: new Date(t.created_at).toLocaleString('es-MX'),
+      }
+    })
+    const ok = exportarAExcel(filas, 'Tickets', `GPON_Tickets_${new Date().toISOString().slice(0, 10)}.xlsx`)
+    if (!ok) {
+      showAlert('No hay tickets visibles para exportar.', 'warning')
+    }
+  }
+
   const conteos = {
     total: tickets.length,
     abiertos: tickets.filter((t) => t.estado === 'abierto').length,
@@ -962,13 +1113,24 @@ export default function AdminTickets() {
           searchValue={busqueda}
           onSearchChange={setBusqueda}
           actionButton={
-            <button
-              onClick={() => setMostrarCrear(true)}
-              className="gpon-btn-outline-blue"
-            >
-              <FontAwesomeIcon icon={faPlus} className="text-xs" />
-              <span>Nueva incidencia</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportarExcel}
+                className="gpon-btn-outline-emerald"
+                title="Exportar lista filtrada a Excel"
+              >
+                <FontAwesomeIcon icon={faFileExcel} className="text-xs" />
+                <span className="hidden sm:inline">Excel</span>
+              </button>
+              <button
+                onClick={() => setMostrarCrear(true)}
+                className="gpon-btn-outline-blue"
+              >
+                <FontAwesomeIcon icon={faPlus} className="text-xs" />
+                <span>Nueva incidencia</span>
+              </button>
+            </div>
           }
         />
 
@@ -1128,7 +1290,7 @@ export default function AdminTickets() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60 text-slate-700 dark:text-slate-200">
-                  {filtrados.map((t) => (
+                  {ticketsPaginados.map((t) => (
                     <tr key={t.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
                       <td className="py-3.5 px-4 font-mono font-semibold text-slate-900 dark:text-white">
                         {t.folio}
@@ -1198,6 +1360,38 @@ export default function AdminTickets() {
                 </div>
               )}
             </div>
+
+            {filtrados.length > POR_PAGINA && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
+                <span>
+                  Mostrando {(paginaSegura - 1) * POR_PAGINA + 1}–
+                  {Math.min(paginaSegura * POR_PAGINA, filtrados.length)} de {filtrados.length} tickets
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}
+                    disabled={paginaSegura <= 1}
+                    className="gpon-btn-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    <FontAwesomeIcon icon={faChevronLeft} className="text-[10px]" />
+                    Anterior
+                  </button>
+                  <span className="px-2 font-semibold text-slate-700 dark:text-slate-200">
+                    {paginaSegura} / {totalPaginas}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}
+                    disabled={paginaSegura >= totalPaginas}
+                    className="gpon-btn-secondary px-2.5 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    Siguiente
+                    <FontAwesomeIcon icon={faChevronRight} className="text-[10px]" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </main>
 

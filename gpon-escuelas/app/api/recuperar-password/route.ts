@@ -1,9 +1,21 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { enviarRecuperacion } from '@/lib/email'
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit'
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request)
+    const rl = checkRateLimit(`recuperar:${ip}`, 5, 15 * 60 * 1000)
+    if (!rl.allowed) {
+      return NextResponse.json(
+        {
+          error: `Has realizado varios intentos. Espera ${rl.retryAfterSeconds} segundos antes de volver a intentarlo.`,
+        },
+        { status: 429 }
+      )
+    }
+
     const body = await request.json()
     const { email, redirectTo } = body as {
       email?: string

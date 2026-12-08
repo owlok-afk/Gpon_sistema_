@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabaseServer'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { encodeCommentWithPhoto } from '@/lib/ticketMedia'
 
 export async function POST(request: Request) {
   try {
@@ -25,10 +26,22 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { titulo, descripcion, categoria, prioridad, institucion_id } = body
+    const { titulo, descripcion, categoria, prioridad, institucion_id, foto } = body
 
     if (!titulo || String(titulo).trim() === '') {
       return NextResponse.json({ error: 'El título es obligatorio.' }, { status: 400 })
+    }
+
+    let comentarioFotoInicial: string | null = null
+    if (foto) {
+      try {
+        comentarioFotoInicial = encodeCommentWithPhoto('Evidencia adjunta al reportar la falla:', String(foto))
+      } catch (e) {
+        return NextResponse.json(
+          { error: e instanceof Error ? e.message : 'Imagen no válida.' },
+          { status: 400 }
+        )
+      }
     }
 
     // Flujo para usuario escuela: utiliza su propia institución mediante RPC
@@ -43,6 +56,18 @@ export async function POST(request: Request) {
       if (error) {
         console.error('[api/ticket POST] Error RPC:', error)
         return NextResponse.json({ error: error.message }, { status: 400 })
+      }
+
+      const ticketCreadoId =
+        data && typeof data === 'object' && 'id' in data ? Number((data as { id: number }).id) : null
+      if (comentarioFotoInicial && ticketCreadoId) {
+        await supabaseAdmin.from('ticket_comentarios').insert({
+          ticket_id: ticketCreadoId,
+          autor_id: user.id,
+          autor_rol: 'escuela',
+          contenido: comentarioFotoInicial,
+          es_interno: false,
+        })
       }
 
       return NextResponse.json({ ok: true, ticket: data }, { status: 201 })
@@ -109,6 +134,16 @@ export async function POST(request: Request) {
     if (errInsert) {
       console.error('[api/ticket POST] Error insert admin:', errInsert)
       return NextResponse.json({ error: errInsert.message }, { status: 400 })
+    }
+
+    if (comentarioFotoInicial && ticketNuevo?.id) {
+      await supabaseAdmin.from('ticket_comentarios').insert({
+        ticket_id: ticketNuevo.id,
+        autor_id: user.id,
+        autor_rol: perfil.role,
+        contenido: comentarioFotoInicial,
+        es_interno: false,
+      })
     }
 
     return NextResponse.json({ ok: true, ticket: ticketNuevo }, { status: 201 })

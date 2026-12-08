@@ -72,9 +72,11 @@ export default function MapaDinamico({
 
   useEffect(() => {
     if (posicion) {
-      setCenter([posicion.lat, posicion.lng])
+      const nextLat = posicion.lat
+      const nextLng = posicion.lng
+      queueMicrotask(() => setCenter([nextLat, nextLng]))
       if (mapRef.current) {
-        mapRef.current.setView([posicion.lat, posicion.lng], 16)
+        mapRef.current.setView([nextLat, nextLng], 16)
       }
     }
   }, [posicion])
@@ -82,7 +84,7 @@ export default function MapaDinamico({
   useEffect(() => {
     if (direccion && !terminoBusqueda) {
       const contexto = municipio ? `${direccion}, ${municipio}` : direccion
-      setTerminoBusqueda(contexto)
+      queueMicrotask(() => setTerminoBusqueda(contexto))
     }
   }, [direccion, municipio, terminoBusqueda])
 
