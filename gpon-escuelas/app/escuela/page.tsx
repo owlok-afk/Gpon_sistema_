@@ -11,19 +11,12 @@ import {
   faXmarkCircle,
   faInfoCircle,
   faSignOutAlt,
-  faNetworkWired,
   faExclamationTriangle,
   faClipboardList,
-  faClockRotateLeft,
-  faChartLine,
-  faRotate,
-  faServer,
   faPlus,
   faTimes,
   faEye,
   faPaperPlane,
-  faCalendarPlus,
-  faClock,
   faWrench,
   faTicketAlt,
   faFileAlt,
@@ -34,6 +27,7 @@ import {
   faShieldHalved,
   faCamera,
   faBars,
+  faSearch,
 } from '@fortawesome/free-solid-svg-icons'
 import ModalNuevoReporteUso from '@/components/ModalNuevoReporteUso'
 import ReporteUsoImpresionModal, { ReporteUsoCompleto } from '@/components/ReporteUsoImpresionModal'
@@ -562,6 +556,7 @@ export default function EscuelaDashboard() {
   const [comentarios, setComentarios] = useState<Comentario[]>([])
   const [cargandoComentarios, setCargandoComentarios] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [busqueda, setBusqueda] = useState('')
 
   useEffect(() => {
     cargar()
@@ -693,6 +688,32 @@ export default function EscuelaDashboard() {
     (t) => !['resuelto', 'cancelado'].includes(t.estado)
   ).length
   const ticketsResueltos = tickets.filter((t) => t.estado === 'resuelto').length
+
+  const termino = busqueda.trim().toLowerCase()
+  const ticketsFiltrados = useMemo(() => {
+    if (!termino) return tickets
+    return tickets.filter(
+      (t) =>
+        t.folio.toLowerCase().includes(termino) ||
+        t.titulo.toLowerCase().includes(termino) ||
+        (t.cuadrilla && t.cuadrilla.toLowerCase().includes(termino)) ||
+        t.estado.toLowerCase().includes(termino)
+    )
+  }, [tickets, termino])
+
+  const reportesFiltrados = useMemo(() => {
+    if (!termino) return reportesUso
+    return reportesUso.filter((r) => {
+      const folioRep = `rep-${r.id.toString().padStart(5, '0')}`
+      return (
+        folioRep.includes(termino) ||
+        (r.ciclo_escolar || '').toLowerCase().includes(termino) ||
+        (r.periodo || '').toLowerCase().includes(termino) ||
+        (r.reporte_texto || '').toLowerCase().includes(termino) ||
+        (r.responsable_nombre || '').toLowerCase().includes(termino)
+      )
+    })
+  }, [reportesUso, termino])
 
   return (
     <div className="h-full font-sans text-slate-800 bg-[#f8fafc] antialiased flex selection:bg-sky-100 selection:text-sky-900">
@@ -828,38 +849,6 @@ export default function EscuelaDashboard() {
                   Acceso
                 </span>
               </button>
-              <a
-                href="#historial"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between px-3 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium transition-all"
-              >
-                <span className="flex items-center gap-2.5">
-                  <FontAwesomeIcon icon={faClockRotateLeft} className="w-4 h-4 text-slate-400" />
-                  Historial de Servicio
-                </span>
-              </a>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <span className="px-2.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                Equipo y Red
-              </span>
-              <a
-                href="#modem"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium transition-all"
-              >
-                <FontAwesomeIcon icon={faServer} className="w-4 h-4 text-slate-400" />
-                Mi Módem / ONT
-              </a>
-              <a
-                href="#consumo"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium transition-all"
-              >
-                <FontAwesomeIcon icon={faChartLine} className="w-4 h-4 text-slate-400" />
-                Consumo de Datos
-              </a>
             </div>
           </nav>
         </div>
@@ -905,9 +894,26 @@ export default function EscuelaDashboard() {
             <div className="relative w-full">
               <input
                 type="search"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar folio, reporte..."
-                className="w-full pl-3.5 pr-10 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-slate-400 focus:border-slate-400 transition-all"
+                className="w-full pl-3.5 pr-9 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-slate-400 focus:border-slate-400 transition-all"
               />
+              {busqueda ? (
+                <button
+                  type="button"
+                  onClick={() => setBusqueda('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                  aria-label="Limpiar búsqueda"
+                >
+                  <FontAwesomeIcon icon={faTimes} />
+                </button>
+              ) : (
+                <FontAwesomeIcon
+                  icon={faSearch}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px] pointer-events-none"
+                />
+              )}
             </div>
           </div>
 
@@ -1055,79 +1061,15 @@ export default function EscuelaDashboard() {
 
           {/* Bloque principal */}
           <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-6 flex flex-col gap-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-base md:text-lg font-bold text-slate-900 tracking-tight">
-                    Estado de Conectividad y Telemetría del Plantel
-                  </h2>
-                  <ChipEstadoVinculacion estado={estado} />
-                </div>
-                <p className="text-xs text-slate-500 font-normal">
-                  {institucion?.cct ? `CCT ${institucion.cct}` : 'Sin CCT registrado'}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-[#f8fafc] rounded-xl p-5 border border-slate-200/80 flex flex-col justify-between gap-4">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
-                  <span className="text-xs font-bold text-slate-800">Parámetros Técnicos de Conexión</span>
-                  <span className="text-[10px] font-mono text-slate-400">Sin datos</span>
-                </div>
-                <div className="space-y-3 text-xs">
-                  {[
-                    ['Equipo Terminal ONT', '—'],
-                    ['Potencia Óptica Rx', '—'],
-                    ['Dirección IP Asignada', '—'],
-                    ['Puerto OLT', '—'],
-                    ['VLAN Educativa', '—'],
-                  ].map(([label, valor]) => (
-                    <div key={label} className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">{label}:</span>
-                      <span className="font-mono text-slate-400">{valor}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between">
-                  <button
-                    disabled
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed"
-                  >
-                    <FontAwesomeIcon icon={faRotate} className="w-3.5 h-3.5" />
-                    Probar Conectividad
-                  </button>
-                  <span className="text-[11px] font-mono text-slate-400">—</span>
-                </div>
-              </div>
-
-              <div className="bg-[#f8fafc] rounded-xl p-5 border border-slate-200/80 flex flex-col justify-between gap-4">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
-                  <span className="text-xs font-bold text-slate-800">Ruta del Enlace Óptico</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                    Sin topología
-                  </span>
-                </div>
-                <div className="text-center py-8 text-slate-400">
-                  <FontAwesomeIcon icon={faNetworkWired} className="text-3xl mb-2" />
-                  <p className="text-xs">La topología se mostrará cuando el NOC registre la información.</p>
-                </div>
-                <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Diagnóstico general:</span>
-                  <span className="font-semibold text-slate-400">Sin diagnóstico</span>
-                </div>
-              </div>
-            </div>
-
             {/* Tabla de tickets */}
-            <div id="mis-reportes" className="pt-4 border-t border-slate-100 flex flex-col gap-3">
+            <div id="mis-reportes" className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-bold text-slate-900 tracking-tight">
                     Mis Reportes y Solicitudes de Soporte
                   </h3>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
-                    {tickets.length}
+                    {ticketsFiltrados.length}
                   </span>
                 </div>
                 <button
@@ -1152,21 +1094,27 @@ export default function EscuelaDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
-                    {tickets.length === 0 ? (
+                    {ticketsFiltrados.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="px-4 py-12 text-center text-slate-400">
                           <FontAwesomeIcon icon={faTicketAlt} className="text-2xl mb-2" />
-                          <p className="text-xs">Aún no has reportado fallas</p>
-                          <button
-                            onClick={() => setMostrarReportar(true)}
-                            className="mt-3 px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 text-xs font-semibold"
-                          >
-                            Reportar primera falla
-                          </button>
+                          <p className="text-xs">
+                            {termino
+                              ? 'Ningún ticket coincide con tu búsqueda'
+                              : 'Aún no has reportado fallas'}
+                          </p>
+                          {!termino && (
+                            <button
+                              onClick={() => setMostrarReportar(true)}
+                              className="mt-3 px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 text-xs font-semibold"
+                            >
+                              Reportar primera falla
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ) : (
-                      tickets.map((t) => (
+                      ticketsFiltrados.map((t) => (
                         <tr key={t.id} className="hover:bg-slate-50 transition-colors">
                           <td className="px-4 py-3 font-mono font-semibold text-slate-900">
                             {t.folio}
@@ -1284,25 +1232,33 @@ export default function EscuelaDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
-                    {reportesUso.length === 0 ? (
+                    {reportesFiltrados.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
                           <FontAwesomeIcon icon={faGraduationCap} className="text-3xl text-slate-300 mb-2" />
-                          <p className="text-xs font-semibold text-slate-600">No se han registrado reportes semestrales en este ciclo</p>
-                          <p className="text-[11px] text-slate-400 mt-0.5 max-w-md mx-auto">
-                            Las escuelas beneficiarias deben generar 2 reportes al año (Semestre 1: Ago-Ene y Semestre 2: Feb-Jul).
+                          <p className="text-xs font-semibold text-slate-600">
+                            {termino
+                              ? 'Ningún reporte semestral coincide con tu búsqueda'
+                              : 'No se han registrado reportes semestrales en este ciclo'}
                           </p>
-                          <button
-                            onClick={() => setMostrarNuevoReporte(true)}
-                            className="mt-3.5 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
-                          >
-                            <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
-                            Generar primer reporte del ciclo
-                          </button>
+                          {!termino && (
+                            <>
+                              <p className="text-[11px] text-slate-400 mt-0.5 max-w-md mx-auto">
+                                Las escuelas beneficiarias deben generar 2 reportes al año (Semestre 1: Ago-Ene y Semestre 2: Feb-Jul).
+                              </p>
+                              <button
+                                onClick={() => setMostrarNuevoReporte(true)}
+                                className="mt-3.5 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+                              >
+                                <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
+                                Generar primer reporte del ciclo
+                              </button>
+                            </>
+                          )}
                         </td>
                       </tr>
                     ) : (
-                      reportesUso.map((rep) => (
+                      reportesFiltrados.map((rep) => (
                         <tr key={rep.id} className="hover:bg-slate-50 transition-colors">
                           <td className="px-4 py-3 font-mono font-bold text-blue-900 whitespace-nowrap">
                             REP-{rep.id.toString().padStart(5, '0')}

@@ -13,6 +13,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ok, setOk] = useState<string | null>(null)
+  const [mostrarAyuda, setMostrarAyuda] = useState(false)
 
   // Login
   const [email, setEmail] = useState('')
@@ -546,11 +547,33 @@ export default function LoginPage() {
           </div>
         </main>
 
-        <aside aria-label="Ayuda" className="fixed bottom-4 right-4 z-30">
+        <aside aria-label="Ayuda" className="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2">
+          {mostrarAyuda && (
+            <div className="w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 text-xs text-slate-600 space-y-2">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <span className="font-bold text-slate-900">Soporte GPON Telecom</span>
+                <button
+                  type="button"
+                  onClick={() => setMostrarAyuda(false)}
+                  className="text-slate-400 hover:text-slate-600 font-bold px-1"
+                  aria-label="Cerrar ayuda"
+                >
+                  ✕
+                </button>
+              </div>
+              <p className="leading-relaxed">
+                ¿Tu institución aún no tiene acceso? Cambia a la pestaña <strong className="text-slate-800">Registro de institución</strong> y envía tu solicitud.
+              </p>
+              <p className="leading-relaxed">
+                Atención NOC 24/7: <strong className="font-mono text-blue-700">800-4766-NOC</strong>
+              </p>
+            </div>
+          )}
           <button
             aria-label="Ayuda y soporte"
             type="button"
-            className="w-9 h-9 rounded-full bg-white text-gray-700 shadow-lg border border-gray-100 flex items-center justify-center font-bold text-sm hover:bg-gray-50 transition transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            onClick={() => setMostrarAyuda((prev) => !prev)}
+            className="w-9 h-9 rounded-full bg-white text-gray-700 shadow-lg border border-gray-100 flex items-center justify-center font-bold text-sm hover:bg-gray-50 transition transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
           >
             ?
           </button>

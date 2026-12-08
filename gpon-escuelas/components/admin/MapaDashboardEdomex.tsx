@@ -1,24 +1,21 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L, { LatLngExpression } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faSearch,
-  faBuilding,
-  faCheckCircle,
-  faHourglassHalf,
-  faInfoCircle,
   faLocationDot,
   faRoute,
   faExpand,
   faCompress,
   faRotateRight,
   faList,
-  faMapMarkedAlt,
   faTimes,
+  faMapLocationDot,
 } from '@fortawesome/free-solid-svg-icons'
 
 export type EstadoVinculacion = 'no_vinculada' | 'en_proceso' | 'vinculada' | 'rechazada'
@@ -33,72 +30,19 @@ export type InstitucionItem = {
   longitude?: number | null
 }
 
-// Coordenadas base de referencia para localidades de la zona norte de EDOMEX
-const COORDENADAS_LOCALIDADES_EDOMEX: Record<string, [number, number]> = {
-  'SAN FRANCISCO DE LA LOMA': [19.682, -99.985],
-  'EL PUEBLITO': [19.664, -99.932],
-  'SAN JOAQUIN DEL MONTE': [19.658, -100.012],
-  'SAN ONOFRE': [19.695, -99.94],
-  'LA MANZANA': [19.712, -99.965],
-  'CONCEPCION CHICO': [19.725, -99.978],
-  'LA CONCEPCION CHICO': [19.725, -99.978],
-  'EJIDO CONCEPCION CHICO': [19.728, -99.982],
-  'RIOYOS': [19.68, -100.04],
-  'SAN JOSE': [19.645, -100.1345],
-  'EJIDO SAN JOSE DEL RINCON': [19.65, -100.125],
-  'LA SOLEDAD': [19.67, -99.96],
-  'EJIDO LA SOLEDAD': [19.672, -99.958],
-  'BARRIO EL TORIL LA SOLEDAD': [19.675, -99.955],
-  'EL VALERIO': [19.673, -99.92],
-  'SAN MIGUEL AGUA BENDITA': [19.66, -99.97],
-  'MAYORAZGO': [19.74, -99.95],
-  'LA PURISIMA CONCEPCION MAYORAZGO': [19.742, -99.948],
-  'SAN FELIPE DEL PROGRESO': [19.713, -99.953],
-  'CARMONA': [19.69, -100.06],
-  'LOMA DEL CEDRO': [19.702, -99.925],
-  'SAN JUAN COTE CENTRO': [19.735, -99.915],
-  'SAN JUAN COTE EJIDO': [19.738, -99.91],
-  'EL PINTADO PUEBLO NUEVO': [19.75, -99.93],
-  'LAS ROSAS, SAN MIGUEL DEL CENTRO': [19.665, -99.965],
-  'RINCON DE LIJADERO': [19.678, -100.02],
-  'SAN ANTONIO DE LAS HUERTAS': [19.72, -100.03],
-  'SANTA CRUZ DEL TEJOCOTE': [19.685, -99.91],
-  'GUARDA DE SAN ANTONIO BUENAVISTA': [19.76, -99.94],
-  'LAS PEÑITAS, EL ORO': [19.805, -100.12],
-  'GUADALUPE DEL PEDREGAL LA PALMA': [19.715, -99.89],
-  'EL GIGANTE': [19.705, -99.935],
-  'LAS ANIMAS, EJIDO SAN PEDRO EL ALTO': [19.635, -99.99],
-  'ROSA DE PALO AMARILLO': [19.728, -99.905],
-  'EJIDO EL CONSUELO': [19.698, -100.015],
-  'ROSA DE LA PALMA': [19.718, -99.895],
-  'FABRICA PUEBLO NUEVO, MONTE ALTO': [19.755, -99.925],
-  'LA TRAMPA CHICA': [19.652, -100.035],
-  'POTRERO DE SAN DIEGO': [19.732, -99.885],
-  'SAN MIGUEL DEL CENTRO': [19.662, -99.968],
-  'FUNDEREJE': [19.692, -100.005],
-  'PUNDEREJE': [19.692, -100.005],
-  'ESTUTEMPAN': [19.684, -99.97],
-  'SAN JUAN PALO SECO': [19.745, -99.92],
-  'SAN NICOLAS GUADALUPE': [19.722, -99.91],
-  'EJIDO DE SAN JUAN JALPA': [19.765, -99.915],
-  'SALTO LA VENTA': [19.69, -99.93],
-  'SAN NICOLAS BARRIO SANTA CRUZ': [19.725, -99.908],
-  'LOMA DEL RANCHO': [19.708, -99.945],
-  'SAN JOAQUIN LAMILLAS': [19.66, -100.018],
-  'JOCOTITLAN': [19.708, -99.77],
-  'ATLACOMULCO': [19.797, -99.874],
-  'EL ORO': [19.802, -100.13],
+type InstitucionGeolocalizada = InstitucionItem & {
+  lat: number
+  lng: number
 }
 
-// Crea iconos SVG vectoriales sin relieve
+// Crea iconos SVG vectoriales por estado de vinculación
 function crearIconoEdomex(estado: EstadoVinculacion, seleccionado = false) {
-  let color = '#0066cc' // Azul primario por defecto
+  let color = '#64748b' // Sin vincular
   if (estado === 'vinculada') color = '#10b981' // Verde esmeralda activa
   else if (estado === 'en_proceso') color = '#f59e0b' // Ámbar
   else if (estado === 'rechazada') color = '#ef4444' // Rojo peligro
 
-  const size = seleccionado ? 36 : 28
-  const pinSize = size
+  const pinSize = seleccionado ? 36 : 28
   const ring = seleccionado ? 'stroke="#ffffff" stroke-width="2.5"' : 'stroke="#ffffff" stroke-width="1.8"'
 
   return new L.DivIcon({
@@ -117,20 +61,44 @@ function crearIconoEdomex(estado: EstadoVinculacion, seleccionado = false) {
   })
 }
 
-// Centrador animado del mapa
-function ControladorCentro({
-  coords,
-  zoom,
+// Controlador para centrar en una escuela o ajustar la vista a todos los marcadores reales
+function ControladorVistaMapa({
+  centerTarget,
+  escuelas,
+  resetSignal,
 }: {
-  coords: [number, number] | null
-  zoom?: number
+  centerTarget: [number, number] | null
+  escuelas: InstitucionGeolocalizada[]
+  resetSignal: number
 }) {
   const map = useMap()
+  const inicializado = useRef(false)
+
   useEffect(() => {
-    if (coords) {
-      map.flyTo(coords, zoom || 14, { duration: 0.9 })
+    const t = setTimeout(() => map.invalidateSize(), 150)
+    return () => clearTimeout(t)
+  }, [map])
+
+  useEffect(() => {
+    if (centerTarget) {
+      map.flyTo(centerTarget, 15, { duration: 0.9 })
     }
-  }, [coords, zoom, map])
+  }, [centerTarget, map])
+
+  useEffect(() => {
+    if (escuelas.length === 0) return
+    if (inicializado.current && resetSignal === 0) return
+    inicializado.current = true
+
+    if (escuelas.length === 1) {
+      map.flyTo([escuelas[0].lat, escuelas[0].lng], 14, { duration: 0.8 })
+      return
+    }
+
+    const bounds = L.latLngBounds(escuelas.map((e) => [e.lat, e.lng] as [number, number]))
+    map.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 })
+  }, [escuelas, resetSignal, map])
+
   return null
 }
 
@@ -144,68 +112,39 @@ export default function MapaDashboardEdomex({
 
   const [filtroEstado, setFiltroEstado] = useState<string>('todos')
   const [busqueda, setBusqueda] = useState('')
-  const [escuelaSeleccionada, setEscuelaSeleccionada] = useState<InstitucionItem | null>(null)
+  const [escuelaSeleccionada, setEscuelaSeleccionada] = useState<InstitucionGeolocalizada | null>(null)
   const [centerTarget, setCenterTarget] = useState<[number, number] | null>(null)
+  const [resetSignal, setResetSignal] = useState(0)
   const [mostrarLista, setMostrarLista] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
-  // Centro regional EDOMEX Norte (San Felipe del Progreso / Atlacomulco)
   const centroDefault: LatLngExpression = [19.713, -99.953]
 
-  // Enriquecer escuelas con coordenadas dentro de EDOMEX
-  const escuelasConCoords = useMemo(() => {
-    const contadorPorLoc: Record<string, number> = {}
-
-    return instituciones.map((inst) => {
-      // Si ya tiene coordenadas exactas válidas de BD
-      if (inst.latitude && inst.longitude && inst.latitude > 18 && inst.latitude < 21) {
-        return {
-          ...inst,
-          lat: inst.latitude,
-          lng: inst.longitude,
-          esExacta: true,
-        }
-      }
-
-      // Si no, resolver por localidad de EDOMEX
-      const dom = (inst.domicilio || '').trim().toUpperCase()
-      let baseCoord = COORDENADAS_LOCALIDADES_EDOMEX[dom]
-
-      if (!baseCoord) {
-        // Búsqueda parcial si coincide algún municipio
-        const match = Object.keys(COORDENADAS_LOCALIDADES_EDOMEX).find((k) =>
-          dom.includes(k)
-        )
-        baseCoord = match ? COORDENADAS_LOCALIDADES_EDOMEX[match] : [19.713, -99.953]
-      }
-
-      // Desplazamiento mínimo (jitter) para que múltiples escuelas en la misma localidad no se encimen exactamente
-      const idx = contadorPorLoc[dom] || 0
-      contadorPorLoc[dom] = idx + 1
-
-      const angle = (idx * 137.5 * Math.PI) / 180 // Golden angle distribution
-      const radius = idx === 0 ? 0 : 0.0035 + (idx * 0.0012) // ~300m - 1km radio
-      const jitterLat = Math.sin(angle) * radius
-      const jitterLng = Math.cos(angle) * radius
-
-      return {
+  // Filtrar estrictamente instituciones con coordenadas reales guardadas en BD
+  const escuelasConCoords = useMemo<InstitucionGeolocalizada[]>(() => {
+    return instituciones
+      .filter((inst) => {
+        if (inst.latitude == null || inst.longitude == null) return false
+        const lat = Number(inst.latitude)
+        const lng = Number(inst.longitude)
+        return Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0
+      })
+      .map((inst) => ({
         ...inst,
-        lat: baseCoord[0] + jitterLat,
-        lng: baseCoord[1] + jitterLng,
-        esExacta: false,
-      }
-    })
+        lat: Number(inst.latitude),
+        lng: Number(inst.longitude),
+      }))
   }, [instituciones])
 
-  // Filtrado reactivo
+  const sinUbicacion = instituciones.length - escuelasConCoords.length
+
+  // Filtrado reactivo sobre las escuelas geolocalizadas
   const escuelasFiltradas = useMemo(() => {
     return escuelasConCoords.filter((inst) => {
-      // Filtro por estado
       if (filtroEstado !== 'todos' && inst.estado_vinculacion !== filtroEstado) {
         return false
       }
 
-      // Filtro por búsqueda de texto
       if (busqueda.trim()) {
         const q = busqueda.toLowerCase()
         const matchNombre = inst.nombre.toLowerCase().includes(q)
@@ -218,15 +157,25 @@ export default function MapaDashboardEdomex({
     })
   }, [escuelasConCoords, filtroEstado, busqueda])
 
-  // Conteo de estados
+  // Conteo real de escuelas ubicadas en el mapa
   const stats = useMemo(() => {
-    const vinculadas = instituciones.filter((i) => i.estado_vinculacion === 'vinculada').length
-    const enProceso = instituciones.filter((i) => i.estado_vinculacion === 'en_proceso').length
-    const noVinculadas = instituciones.filter((i) => i.estado_vinculacion === 'no_vinculada').length
-    return { vinculadas, enProceso, noVinculadas, total: instituciones.length }
-  }, [instituciones])
+    const vinculadas = escuelasConCoords.filter((i) => i.estado_vinculacion === 'vinculada').length
+    const enProceso = escuelasConCoords.filter((i) => i.estado_vinculacion === 'en_proceso').length
+    const noVinculadas = escuelasConCoords.filter((i) => i.estado_vinculacion === 'no_vinculada').length
+    const rechazadas = escuelasConCoords.filter((i) => i.estado_vinculacion === 'rechazada').length
+    return { vinculadas, enProceso, noVinculadas, rechazadas, ubicadas: escuelasConCoords.length }
+  }, [escuelasConCoords])
 
-  function handleSeleccionarEscuela(inst: any) {
+  useEffect(() => {
+    function handleFsChange() {
+      setIsFullscreen(Boolean(document.fullscreenElement))
+      setTimeout(() => mapRef.current?.invalidateSize(), 150)
+    }
+    document.addEventListener('fullscreenchange', handleFsChange)
+    return () => document.removeEventListener('fullscreenchange', handleFsChange)
+  }, [])
+
+  function handleSeleccionarEscuela(inst: InstitucionGeolocalizada) {
     setEscuelaSeleccionada(inst)
     setCenterTarget([inst.lat, inst.lng])
   }
@@ -235,16 +184,15 @@ export default function MapaDashboardEdomex({
     if (!containerRef.current) return
     if (!document.fullscreenElement) {
       containerRef.current.requestFullscreen().catch(() => {})
-      setIsFullscreen(true)
     } else {
       document.exitFullscreen().catch(() => {})
-      setIsFullscreen(false)
     }
   }
 
   function resetVista() {
-    setCenterTarget([19.713, -99.953])
     setEscuelaSeleccionada(null)
+    setCenterTarget(null)
+    setResetSignal((n) => n + 1)
   }
 
   return (
@@ -254,14 +202,23 @@ export default function MapaDashboardEdomex({
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-base md:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
-              Mapa de Cobertura Escolar · Estado de México
+              Mapa de Cobertura Escolar
             </h2>
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-              {escuelasFiltradas.length} en pantalla
+              {escuelasFiltradas.length} {escuelasFiltradas.length === 1 ? 'ubicada' : 'ubicadas'} en mapa
             </span>
+            {sinUbicacion > 0 && (
+              <Link
+                href="/admin/instituciones"
+                className="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition-colors"
+                title="Asignar coordenadas GPS en el padrón de instituciones"
+              >
+                {sinUbicacion} sin coordenadas GPS
+              </Link>
+            )}
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Cartografía limpia y sin relieve de instituciones en San Felipe del Progreso, Jocotitlán, Atlacomulco, El Oro y San José del Rincón.
+            Ubicaciones GPS reales registradas en el padrón de instituciones educativas ({stats.ubicadas} de {instituciones.length} geolocalizadas).
           </p>
         </div>
 
@@ -273,7 +230,7 @@ export default function MapaDashboardEdomex({
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar escuela o CCT..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
             <FontAwesomeIcon
               icon={faSearch}
@@ -296,7 +253,7 @@ export default function MapaDashboardEdomex({
                 ? 'bg-blue-50 dark:bg-blue-950/50 text-[#0066cc] border-blue-300 dark:border-blue-700'
                 : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
             }`}
-            title="Alternar lista de escuelas"
+            title="Alternar lista de escuelas geolocalizadas"
           >
             <FontAwesomeIcon icon={faList} />
             <span className="hidden sm:inline">Directorio</span>
@@ -305,7 +262,7 @@ export default function MapaDashboardEdomex({
           <button
             onClick={resetVista}
             className="p-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 transition-all"
-            title="Centrar mapa en la región norte de Edomex"
+            title="Ajustar vista a todas las escuelas ubicadas"
           >
             <FontAwesomeIcon icon={faRotateRight} />
           </button>
@@ -331,7 +288,7 @@ export default function MapaDashboardEdomex({
               : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
           }`}
         >
-          Todas ({stats.total})
+          Ubicadas ({stats.ubicadas})
         </button>
 
         <button
@@ -376,7 +333,7 @@ export default function MapaDashboardEdomex({
         ref={containerRef}
         className="relative w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 min-h-[500px] h-[520px] flex shadow-xs"
       >
-        {/* Mapa Leaflet Limpio (Sin Relieve, Modo Callejero Limpio) */}
+        {/* Mapa Leaflet */}
         <div className="flex-1 h-full w-full relative z-0">
           <MapContainer
             center={centroDefault}
@@ -386,7 +343,6 @@ export default function MapaDashboardEdomex({
             ref={mapRef}
             className="z-0"
           >
-            {/* Capa de Calles Planas Vectorial (Google Maps 2D Streets - Sin Relieve, Sin API Key) */}
             <TileLayer
               url="https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"
               subdomains={['mt0', 'mt1', 'mt2', 'mt3']}
@@ -394,11 +350,14 @@ export default function MapaDashboardEdomex({
               maxZoom={20}
             />
 
-            {/* Controlador de Centro Animado */}
-            <ControladorCentro coords={centerTarget} zoom={15} />
+            <ControladorVistaMapa
+              centerTarget={centerTarget}
+              escuelas={escuelasConCoords}
+              resetSignal={resetSignal}
+            />
 
-            {/* Marcadores de Escuelas en EDOMEX */}
-            {escuelasFiltradas.map((inst: any) => {
+            {/* Marcadores únicamente de escuelas con coordenadas reales en BD */}
+            {escuelasFiltradas.map((inst) => {
               const esSeleccionada = escuelaSeleccionada?.id === inst.id
               const icono = crearIconoEdomex(inst.estado_vinculacion, esSeleccionada)
 
@@ -417,17 +376,14 @@ export default function MapaDashboardEdomex({
                         <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-[#0066cc] border border-blue-200">
                           CCT: {inst.cct || 'En trámite'}
                         </span>
-                        {inst.esExacta && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-300 flex items-center gap-1" title="Coordenadas GPS reales registradas en BD">
-                            GPS Real
-                          </span>
-                        )}
                         <span
                           className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                             inst.estado_vinculacion === 'vinculada'
                               ? 'bg-emerald-50 text-emerald-700'
                               : inst.estado_vinculacion === 'en_proceso'
                               ? 'bg-amber-50 text-amber-700'
+                              : inst.estado_vinculacion === 'rechazada'
+                              ? 'bg-rose-50 text-rose-700'
                               : 'bg-slate-100 text-slate-600'
                           }`}
                         >
@@ -435,6 +391,8 @@ export default function MapaDashboardEdomex({
                             ? 'Activa'
                             : inst.estado_vinculacion === 'en_proceso'
                             ? 'En proceso'
+                            : inst.estado_vinculacion === 'rechazada'
+                            ? 'Rechazada'
                             : 'Sin vincular'}
                         </span>
                       </div>
@@ -443,14 +401,20 @@ export default function MapaDashboardEdomex({
                         {inst.nombre}
                       </h4>
 
-                      <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
-                        <FontAwesomeIcon icon={faLocationDot} className="text-[9px] text-[#0066cc]" />
-                        <span>{inst.domicilio || 'San Felipe del Progreso, EDOMEX'}</span>
+                      {inst.domicilio && (
+                        <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+                          <FontAwesomeIcon icon={faLocationDot} className="text-[9px] text-[#0066cc] shrink-0" />
+                          <span>{inst.domicilio}</span>
+                        </p>
+                      )}
+
+                      <p className="text-[10px] font-mono text-slate-400 mt-1">
+                        {inst.lat.toFixed(6)}, {inst.lng.toFixed(6)}
                       </p>
 
                       <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
                         <a
-                          href={`https://www.google.com/maps/dir/?api=1&destination=${inst.lat},${inst.lng}`}
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${inst.lat},${inst.lng}&travelmode=driving`}
                           target="_blank"
                           rel="noreferrer"
                           className="text-[11px] font-semibold text-[#0066cc] hover:underline flex items-center gap-1"
@@ -459,12 +423,12 @@ export default function MapaDashboardEdomex({
                           Cómo llegar
                         </a>
 
-                        <a
-                          href="/admin/instituciones"
+                        <Link
+                          href={`/admin/instituciones?buscar=${encodeURIComponent(inst.cct || inst.nombre)}`}
                           className="px-2 py-1 rounded-md bg-slate-900 text-white text-[10px] font-semibold hover:bg-slate-800 transition-colors"
                         >
                           Ver ficha →
-                        </a>
+                        </Link>
                       </div>
                     </div>
                   </Popup>
@@ -472,14 +436,35 @@ export default function MapaDashboardEdomex({
               )
             })}
           </MapContainer>
+
+          {/* Aviso cuando ninguna escuela cumple con coordenadas o filtro */}
+          {escuelasConCoords.length === 0 && (
+            <div className="absolute inset-0 z-10 bg-slate-900/20 backdrop-blur-[1px] flex items-center justify-center p-4 pointer-events-none">
+              <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-lg p-5 max-w-sm text-center pointer-events-auto">
+                <FontAwesomeIcon icon={faMapLocationDot} className="text-2xl text-blue-600 mb-2" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Sin ubicaciones GPS registradas
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">
+                  Asigna coordenadas reales a las instituciones para visualizarlas en el mapa.
+                </p>
+                <Link
+                  href="/admin/instituciones"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0066cc] text-white text-xs font-semibold hover:bg-blue-700 transition-colors"
+                >
+                  Ir a Instituciones
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Panel Lateral Desplegable: Directorio de Escuelas con Búsqueda */}
+        {/* Panel Lateral Desplegable: Directorio de Escuelas Geolocalizadas */}
         {mostrarLista && (
           <div className="w-80 h-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-l border-slate-200 dark:border-slate-700 flex flex-col z-20 shadow-xl transition-all">
             <div className="p-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <span className="text-xs font-bold text-slate-900 dark:text-white">
-                Escuelas en EDOMEX ({escuelasFiltradas.length})
+                Escuelas en mapa ({escuelasFiltradas.length})
               </span>
               <button
                 onClick={() => setMostrarLista(false)}
@@ -490,47 +475,55 @@ export default function MapaDashboardEdomex({
             </div>
 
             <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
-              {escuelasFiltradas.map((inst: any) => {
-                const esActiva = escuelaSeleccionada?.id === inst.id
-                return (
-                  <button
-                    key={inst.id}
-                    onClick={() => handleSeleccionarEscuela(inst)}
-                    className={`w-full text-left p-2.5 rounded-xl border text-xs transition-all cursor-pointer ${
-                      esActiva
-                        ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-400 text-[#0066cc] shadow-xs'
-                        : 'bg-white dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 mb-1">
-                      <span className="font-mono text-[10px] font-bold text-slate-500">
-                        {inst.cct || 'Sin CCT'}
-                      </span>
-                      <span
-                        className={`w-2 h-2 rounded-full ${
-                          inst.estado_vinculacion === 'vinculada'
-                            ? 'bg-emerald-500'
-                            : inst.estado_vinculacion === 'en_proceso'
-                            ? 'bg-amber-400'
-                            : 'bg-slate-300'
-                        }`}
-                      ></span>
-                    </div>
-                    <div className="font-semibold text-slate-900 dark:text-white truncate">
-                      {inst.nombre}
-                    </div>
-                    <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                      {inst.domicilio || 'Estado de México'}
-                    </div>
-                  </button>
-                )
-              })}
+              {escuelasFiltradas.length === 0 ? (
+                <div className="p-4 text-center text-xs text-slate-400">
+                  No hay escuelas con ubicación GPS que coincidan con el filtro.
+                </div>
+              ) : (
+                escuelasFiltradas.map((inst) => {
+                  const esActiva = escuelaSeleccionada?.id === inst.id
+                  return (
+                    <button
+                      key={inst.id}
+                      onClick={() => handleSeleccionarEscuela(inst)}
+                      className={`w-full text-left p-2.5 rounded-xl border text-xs transition-all cursor-pointer ${
+                        esActiva
+                          ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-400 text-[#0066cc] shadow-xs'
+                          : 'bg-white dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <span className="font-mono text-[10px] font-bold text-slate-500">
+                          {inst.cct || 'Sin CCT'}
+                        </span>
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            inst.estado_vinculacion === 'vinculada'
+                              ? 'bg-emerald-500'
+                              : inst.estado_vinculacion === 'en_proceso'
+                              ? 'bg-amber-400'
+                              : inst.estado_vinculacion === 'rechazada'
+                              ? 'bg-rose-500'
+                              : 'bg-slate-400'
+                          }`}
+                        ></span>
+                      </div>
+                      <div className="font-semibold text-slate-900 dark:text-white truncate">
+                        {inst.nombre}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                        {inst.domicilio || `${inst.lat.toFixed(4)}, ${inst.lng.toFixed(4)}`}
+                      </div>
+                    </button>
+                  )
+                })
+              )}
             </div>
           </div>
         )}
 
         {/* Tarjeta Flotante Inferior Izquierda: Leyenda Rápida */}
-        <div className="absolute left-3.5 bottom-3.5 z-10 bg-white/95 dark:bg-slate-800/95 backdrop-blur-md rounded-xl p-3 border border-slate-200/80 dark:border-slate-700 shadow-md flex items-center gap-4 text-xs select-none">
+        <div className="absolute left-3.5 bottom-3.5 z-10 bg-white/95 dark:bg-slate-800/95 backdrop-blur-md rounded-xl p-3 border border-slate-200/80 dark:border-slate-700 shadow-md flex items-center gap-4 text-xs select-none flex-wrap">
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
             <span className="text-slate-600 dark:text-slate-300 text-[11px]">Vinculada ({stats.vinculadas})</span>
@@ -540,7 +533,7 @@ export default function MapaDashboardEdomex({
             <span className="text-slate-600 dark:text-slate-300 text-[11px]">En Proceso ({stats.enProceso})</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#0066cc]"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
             <span className="text-slate-600 dark:text-slate-300 text-[11px]">Sin Vincular ({stats.noVinculadas})</span>
           </div>
         </div>
