@@ -23,7 +23,6 @@ import {
   faFileAlt,
   faPrint,
   faGraduationCap,
-  faKey,
   faCamera,
   faBars,
   faSearch,
@@ -34,6 +33,7 @@ import {
   faChevronLeft,
   faChevronRight,
   faImage,
+  faQrcode,
 } from '@fortawesome/free-solid-svg-icons'
 import ModalNuevoReporteUso from '@/components/ModalNuevoReporteUso'
 import ReporteUsoImpresionModal, { ReporteUsoCompleto } from '@/components/ReporteUsoImpresionModal'
@@ -689,6 +689,7 @@ function ModalDetalleTicket({
 // ============================================================
 export default function EscuelaDashboard() {
   const router = useRouter()
+  const { showAlert } = useSystemAlert()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [institucion, setInstitucion] = useState<Institucion | null>(null)
   const [tickets, setTickets] = useState<Ticket[]>([])
@@ -875,6 +876,24 @@ export default function EscuelaDashboard() {
   ).length
   const ticketsResueltos = tickets.filter((t) => t.estado === 'resuelto').length
 
+  function abrirPaseAccesoRapido(t?: Ticket) {
+    const objetivo = t || tickets.find((item) => !['resuelto', 'cancelado'].includes(item.estado))
+    if (!objetivo) {
+      showAlert(
+        'Para generar un código QR o PIN OTP de entrada, primero levanta o ten un reporte de falla activo.',
+        'info',
+        'Sin reportes activos'
+      )
+      return
+    }
+    setModalCodigoAcceso({
+      abierto: true,
+      ticketId: objetivo.id,
+      ticketFolio: objetivo.folio,
+      ticketTitulo: objetivo.titulo,
+    })
+  }
+
   return (
     <div className="min-h-screen font-sans text-slate-800 bg-[#f8fafc] antialiased flex selection:bg-sky-100 selection:text-sky-900">
 
@@ -963,6 +982,23 @@ export default function EscuelaDashboard() {
                   <FontAwesomeIcon icon={faExclamationTriangle} className="w-4 h-4 text-amber-500" />
                   Reportar Falla
                 </span>
+              </button>
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false)
+                  abrirPaseAccesoRapido()
+                }}
+                className="flex items-center justify-between px-3 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium transition-all text-left w-full cursor-pointer"
+              >
+                <span className="flex items-center gap-2.5">
+                  <FontAwesomeIcon icon={faQrcode} className="w-4 h-4 text-[#0066cc]" />
+                  Acceso Técnico (QR/OTP)
+                </span>
+                {ticketsAbiertos > 0 && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-[#0066cc] border border-blue-200/70">
+                    QR
+                  </span>
+                )}
               </button>
               <a
                 href="#mis-reportes"
@@ -1076,6 +1112,16 @@ export default function EscuelaDashboard() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => abrirPaseAccesoRapido()}
+              className="gpon-btn-outline-blue px-2.5 sm:px-4"
+              title="Generar o mostrar código QR / OTP para el técnico"
+            >
+              <FontAwesomeIcon icon={faQrcode} className="text-xs" />
+              <span className="hidden sm:inline">Pase QR / OTP</span>
+              <span className="sm:hidden">QR</span>
+            </button>
             <button
               onClick={() => setMostrarReportar(true)}
               className="gpon-btn-outline-amber px-2.5 sm:px-4"
@@ -1263,13 +1309,24 @@ export default function EscuelaDashboard() {
                           <span className="truncate">
                             {t.cuadrilla ? `Cuadrilla: ${t.cuadrilla}` : 'Pendiente de asignación'}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => abrirTicket(t)}
-                            className="text-[#0066cc] font-semibold hover:underline shrink-0 cursor-pointer"
-                          >
-                            Seguimiento →
-                          </button>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => abrirPaseAccesoRapido(t)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-[#0066cc] border border-blue-200/80 hover:bg-blue-100 transition-colors cursor-pointer"
+                              title="Mostrar o generar código QR / OTP"
+                            >
+                              <FontAwesomeIcon icon={faQrcode} className="text-[10px]" />
+                              {t.estado === 'en_proceso' ? 'En Sitio' : 'QR'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => abrirTicket(t)}
+                              className="text-[#0066cc] font-semibold hover:underline cursor-pointer"
+                            >
+                              Seguimiento →
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -1335,6 +1392,14 @@ export default function EscuelaDashboard() {
                     <span>Registra tus 2 reportes semestrales de uso educativo.</span>
                   </li>
                 </ol>
+                <button
+                  type="button"
+                  onClick={() => abrirPaseAccesoRapido()}
+                  className="gpon-btn-outline-blue w-full justify-center mt-3"
+                >
+                  <FontAwesomeIcon icon={faQrcode} className="text-xs" />
+                  Generar / Ver Pase QR de Acceso
+                </button>
               </div>
             </div>
           </section>
@@ -1441,17 +1506,12 @@ export default function EscuelaDashboard() {
                                 </button>
                               ) : t.estado !== 'resuelto' && t.estado !== 'cancelado' ? (
                                 <button
-                                  onClick={() => setModalCodigoAcceso({
-                                    abierto: true,
-                                    ticketId: t.id,
-                                    ticketFolio: t.folio,
-                                    ticketTitulo: t.titulo,
-                                  })}
-                                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-all inline-flex items-center gap-1"
+                                  onClick={() => abrirPaseAccesoRapido(t)}
+                                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-all inline-flex items-center gap-1 cursor-pointer"
                                   title="Generar código o QR de acceso para este reporte"
                                 >
-                                  <FontAwesomeIcon icon={faKey} className="text-[10px]" />
-                                  Pase
+                                  <FontAwesomeIcon icon={faQrcode} className="text-[10px]" />
+                                  QR / Pase
                                 </button>
                               ) : null}
                               <button
