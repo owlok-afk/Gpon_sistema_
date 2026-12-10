@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase'
 
 // Font Awesome
 import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
+import SmartScrollZoom from '@/components/SmartScrollZoom'
 import { 
   faPlus, 
   faMinus, 
@@ -251,11 +252,13 @@ export default function MapaEscuelas() {
         <MapContainer
           center={center}
           zoom={zoom}
+          scrollWheelZoom={false}
           style={{ height: '100%', width: '100%' }}
           zoomControl={false}
           ref={mapRef}
           className="z-0"
         >
+          <SmartScrollZoom />
           {/* Capa satelital con etiquetas integradas */}
           <TileLayer
             url="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"

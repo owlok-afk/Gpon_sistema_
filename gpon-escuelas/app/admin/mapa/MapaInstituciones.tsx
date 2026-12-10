@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 're
 import L, { LatLngExpression } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
+import SmartScrollZoom from '@/components/SmartScrollZoom'
 import {
   faHome,
   faRoute,
@@ -184,11 +185,13 @@ export default function MapaInstituciones({
       <MapContainer
         center={center}
         zoom={10}
+        scrollWheelZoom={false}
         style={{ height: '100%', width: '100%', minHeight: 500 }}
         zoomControl={false}
         ref={mapRef}
         className="z-0"
       >
+        <SmartScrollZoom />
         {/* ======================= */}
         {/* CAPAS CARTOGRÁFICAS     */}
         {/* ======================= */}

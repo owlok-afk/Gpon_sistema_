@@ -191,7 +191,7 @@ export default function ModalCodigoAccesoEscuela({
 
   return (
     <div className="gpon-modal-overlay z-[2200]">
-      <div className="gpon-modal-card max-w-md animate-in fade-in zoom-in-95 duration-200">
+      <div className="gpon-modal-card max-w-md max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
         {/* Cabecera */}
         <div className="gpon-modal-header">
           <div className="flex items-center gap-3">
@@ -217,7 +217,7 @@ export default function ModalCodigoAccesoEscuela({
         </div>
 
         {/* Contenido */}
-        <div className="p-6 flex flex-col items-center text-center space-y-5">
+        <div className="p-5 sm:p-6 overflow-y-auto flex-1 flex flex-col items-center text-center space-y-4">
           {/* Identificación de la institución / ticket */}
           <div className="w-full bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 text-left text-xs">
             <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-white">
@@ -396,12 +396,12 @@ export default function ModalCodigoAccesoEscuela({
 
               {/* Código QR con link directo para escaneo con cámara */}
               {qrDataUrl && (
-                <div className="p-4 bg-white dark:bg-slate-800 rounded-2xl border-2 border-blue-200 dark:border-blue-900/60 shadow-md flex flex-col items-center">
-                  <div className="bg-white p-2 rounded-xl">
+                <div className="p-3.5 bg-white dark:bg-slate-800 rounded-2xl border-2 border-blue-200 dark:border-blue-900/60 shadow-md flex flex-col items-center">
+                  <div className="bg-white p-1.5 rounded-xl">
                     <img
                       src={qrDataUrl}
                       alt="Código QR de Acceso"
-                      className="w-48 h-48 sm:w-52 sm:h-52 object-contain"
+                      className="w-40 h-40 sm:w-44 sm:h-44 object-contain"
                     />
                   </div>
                   <span className="text-xs font-bold text-blue-900 dark:text-blue-300 mt-2.5 flex items-center gap-1.5">
@@ -454,7 +454,7 @@ export default function ModalCodigoAccesoEscuela({
         </div>
 
         {/* Pie */}
-        <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex justify-end">
+        <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex justify-end shrink-0">
           <button
             onClick={onClose}
             className="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 rounded-xl text-xs font-semibold transition-all"

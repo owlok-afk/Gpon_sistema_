@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-lea
 import L, { LatLngExpression } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
+import SmartScrollZoom from '@/components/SmartScrollZoom'
 import {
   faHome,
   faSearch,
@@ -379,11 +380,13 @@ export default function MapaDinamico({
         <MapContainer
           center={center}
           zoom={posicion ? 16 : 10}
+          scrollWheelZoom={false}
           style={{ height: '100%', width: '100%' }}
           zoomControl={false}
           ref={mapRef}
           className="z-0"
         >
+          <SmartScrollZoom />
           {layer === 'satellite_hd' && (
             <TileLayer
               url="https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"

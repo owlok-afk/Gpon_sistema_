@@ -6,6 +6,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L, { LatLngExpression } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
+import SmartScrollZoom from '@/components/SmartScrollZoom'
 import {
   faSearch,
   faLocationDot,
@@ -338,11 +339,13 @@ export default function MapaDashboardEdomex({
           <MapContainer
             center={centroDefault}
             zoom={10}
+            scrollWheelZoom={false}
             style={{ width: '100%', height: '100%' }}
             zoomControl={true}
             ref={mapRef}
             className="z-0"
           >
+            <SmartScrollZoom />
             <TileLayer
               url="https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"
               subdomains={['mt0', 'mt1', 'mt2', 'mt3']}
