@@ -47,7 +47,7 @@ export function useEscuelaContext(pollIntervalMs = 0) {
       } catch (err) {
         console.error('Error cargando contexto escolar:', err)
       } finally {
-        if (!silencioso) setLoading(false)
+        setLoading(false)
       }
     },
     [router]
@@ -55,7 +55,7 @@ export function useEscuelaContext(pollIntervalMs = 0) {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      void recargar(true)
+      void recargar(false)
     }, 0)
     return () => clearTimeout(t)
   }, [recargar])

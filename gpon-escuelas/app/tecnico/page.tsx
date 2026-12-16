@@ -112,13 +112,13 @@ export default function TecnicoDashboardPage() {
     } catch (err) {
       console.error('Error cargando panel técnico:', err)
     } finally {
-      if (!silencioso) setLoading(false)
+      setLoading(false)
     }
   }
 
   useEffect(() => {
     const t = setTimeout(() => {
-      void cargarDatos(true)
+      void cargarDatos(false)
     }, 0)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
