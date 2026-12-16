@@ -336,7 +336,7 @@ function ModalReportarFalla({
 
           <div>
             <label className="gpon-label">
-              Evidencia fotográfica <span className="text-[11px] font-normal text-slate-400">(opcional — luces del módem, cableado, etc.)</span>
+              Evidencia fotográfica <span className="text-[11px] font-normal text-slate-400">(opcional · mín. 640×420 px y 25 KB, foto nítida de módem/cableado)</span>
             </label>
             <div className="flex flex-wrap items-center gap-3">
               <label className="gpon-btn-outline-blue cursor-pointer">

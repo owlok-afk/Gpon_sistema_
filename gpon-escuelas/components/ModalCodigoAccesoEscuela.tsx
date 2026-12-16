@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import QRCode from 'qrcode'
 import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
 import {
@@ -50,6 +50,7 @@ export default function ModalCodigoAccesoEscuela({
   const [copiadoLink, setCopiadoLink] = useState<boolean>(false)
   const [urlAccesoDirecto, setUrlAccesoDirecto] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
+  const requestSeqRef = useRef<number>(0)
 
   useEffect(() => {
     cargarCodigoActivo()
@@ -82,11 +83,11 @@ export default function ModalCodigoAccesoEscuela({
       setUrlAccesoDirecto(urlDirecta)
 
       const url = await QRCode.toDataURL(urlDirecta, {
-        width: 300,
-        margin: 2,
-        errorCorrectionLevel: 'M',
+        width: 320,
+        margin: 3,
+        errorCorrectionLevel: 'Q',
         color: {
-          dark: '#08296c',
+          dark: '#000000',
           light: '#ffffff',
         },
       })
@@ -104,8 +105,9 @@ export default function ModalCodigoAccesoEscuela({
   }
 
   async function cargarCodigoActivo(silencioso = false) {
+    const seq = ++requestSeqRef.current
     if (!silencioso) setCargando(true)
-    setError(null)
+    if (!silencioso) setError(null)
     try {
       const params = new URLSearchParams()
       if (ticketId) params.set('ticket_id', ticketId.toString())
@@ -120,34 +122,48 @@ export default function ModalCodigoAccesoEscuela({
         },
       })
       const data = await res.json()
-      if (res.ok && data.codigo) {
-        if (data.codigo.estado === 'validado' && codigoInfo?.estado === 'pendiente') {
+      // Ignorar respuestas obsoletas si ya se inició una generación o consulta más nueva
+      if (seq !== requestSeqRef.current) return
+
+      const cod = data.codigo
+      const estaExpiradoPendiente =
+        cod &&
+        cod.estado === 'pendiente' &&
+        cod.expira_en &&
+        new Date(cod.expira_en).getTime() <= Date.now()
+
+      if (res.ok && cod && !estaExpiradoPendiente) {
+        if (cod.estado === 'validado' && codigoInfo?.estado === 'pendiente') {
           onValidado?.()
         }
-        if (data.codigo.estado === 'finalizado' && codigoInfo?.estado === 'validado') {
+        if (cod.estado === 'finalizado' && codigoInfo?.estado === 'validado') {
           onValidado?.()
         }
-        setCodigoInfo(data.codigo)
-        if (data.codigo.codigo) {
-          await generarQr(data.codigo.codigo)
+        setCodigoInfo(cod)
+        if (cod.codigo) {
+          await generarQr(cod.codigo)
         }
       } else {
-        // Si no hay código activo o ya terminó
+        // Si no hay código activo o ya terminó / expiró
         if (codigoInfo?.estado === 'validado') {
           onValidado?.()
         }
         setCodigoInfo(null)
+        setQrDataUrl(null)
       }
     } catch (err: any) {
+      if (seq !== requestSeqRef.current) return
       if (!silencioso) setError(err.message || 'Error al consultar código de acceso')
     } finally {
-      if (!silencioso) setCargando(false)
+      if (seq === requestSeqRef.current && !silencioso) setCargando(false)
     }
   }
 
   async function generarNuevoCodigo() {
+    const seq = ++requestSeqRef.current
     setGenerando(true)
     setError(null)
+    setQrDataUrl(null)
     try {
       const res = await fetch('/api/acceso-tecnico/generar', {
         method: 'POST',
@@ -163,15 +179,20 @@ export default function ModalCodigoAccesoEscuela({
       if (!res.ok) {
         throw new Error(data.error || 'Error al generar el código')
       }
+      if (seq !== requestSeqRef.current) return
 
       setCodigoInfo(data.codigo)
       if (data.codigo?.codigo) {
         await generarQr(data.codigo.codigo)
       }
     } catch (err: any) {
-      setError(err.message || 'No se pudo generar el código')
+      if (seq === requestSeqRef.current) {
+        setError(err.message || 'No se pudo generar el código')
+      }
     } finally {
-      setGenerando(false)
+      if (seq === requestSeqRef.current) {
+        setGenerando(false)
+      }
     }
   }
 

@@ -42,9 +42,9 @@ export async function POST(request: Request) {
       )
     }
 
-    // Buscar código pendiente y no expirado
+    // Buscar el código pendiente vigente más reciente (evitar fallo de maybeSingle ante duplicados históricos)
     const nowIso = new Date().toISOString()
-    const { data: registro, error: searchError } = await supabaseAdmin
+    const { data: registros, error: searchError } = await supabaseAdmin
       .from('codigos_acceso_tecnico')
       .select(`
         *,
@@ -54,16 +54,19 @@ export async function POST(request: Request) {
       .eq('codigo', codigoLimpio)
       .eq('estado', 'pendiente')
       .gt('expira_en', nowIso)
-      .maybeSingle()
+      .order('created_at', { ascending: false })
+      .limit(1)
 
     if (searchError) {
       console.error('Error buscando código:', searchError)
       return NextResponse.json({ error: searchError.message }, { status: 500 })
     }
 
+    const registro = registros && registros.length > 0 ? registros[0] : null
+
     if (!registro) {
-      // Verificar si ya fue utilizado antes
-      const { data: yaUsado } = await supabaseAdmin
+      // Verificar el último estado histórico de este código
+      const { data: usados } = await supabaseAdmin
         .from('codigos_acceso_tecnico')
         .select(`
           *,
@@ -71,7 +74,10 @@ export async function POST(request: Request) {
           ticket:tickets (*)
         `)
         .eq('codigo', codigoLimpio)
-        .maybeSingle()
+        .order('created_at', { ascending: false })
+        .limit(1)
+
+      const yaUsado = usados && usados.length > 0 ? usados[0] : null
 
       if (yaUsado && yaUsado.estado === 'validado') {
         const horaVal = yaUsado.validado_en
@@ -86,6 +92,13 @@ export async function POST(request: Request) {
           ticket: yaUsado.ticket,
           yaEstabaValidado: true,
         })
+      }
+
+      if (yaUsado && yaUsado.estado === 'cancelado') {
+        return NextResponse.json(
+          { error: 'Este QR fue reemplazado por uno más reciente. Pide a la escuela mostrar el código actual en pantalla.' },
+          { status: 400 }
+        )
       }
 
       return NextResponse.json(

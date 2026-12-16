@@ -16,6 +16,7 @@ import {
   faEye,
   faSpinner,
 } from '@fortawesome/free-solid-svg-icons'
+import { compressReportImage } from '@/lib/ticketMedia'
 
 interface ModalNuevoReporteUsoProps {
   onClose: () => void
@@ -60,48 +61,7 @@ export default function ModalNuevoReporteUso({
   const [areasMejora, setAreasMejora] = useState('')
   const [observaciones, setObservaciones] = useState('')
 
-  // Función para comprimir imágenes en el cliente a ~1200px máx y JPEG 0.75
-  const compressImage = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        const img = new Image()
-        img.onload = () => {
-          const canvas = document.createElement('canvas')
-          let width = img.width
-          let height = img.height
-          const maxDim = 1200
-
-          if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width)
-              width = maxDim
-            } else {
-              width = Math.round((width * maxDim) / height)
-              height = maxDim
-            }
-          }
-
-          canvas.width = width
-          canvas.height = height
-          const ctx = canvas.getContext('2d')
-          if (!ctx) {
-            resolve(e.target?.result as string)
-            return
-          }
-          ctx.drawImage(img, 0, 0, width, height)
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.75)
-          resolve(dataUrl)
-        }
-        img.onerror = reject
-        img.src = e.target?.result as string
-      }
-      reader.onerror = reject
-      reader.readAsDataURL(file)
-    })
-  }
-
-  // Manejador de carga de fotos
+  // Manejador de carga de fotos con validación de resolución y nitidez
   async function handleArchivosFotos(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files
     if (!files || files.length === 0) return
@@ -111,22 +71,34 @@ export default function ModalNuevoReporteUso({
 
     try {
       const arrayFiles = Array.from(files)
-      // Límite de 8 fotos
-      if (fotos.length + arrayFiles.length > 8) {
+      const disponibles = Math.max(0, 8 - fotos.length)
+      if (arrayFiles.length > disponibles) {
         setError('Puedes subir un máximo de 8 fotografías por reporte semestral.')
       }
 
       const fotosComprimidas: string[] = []
-      for (const file of arrayFiles.slice(0, 8 - fotos.length)) {
-        if (!file.type.startsWith('image/')) continue
-        const dataUrl = await compressImage(file)
-        fotosComprimidas.push(dataUrl)
+      const rechazadas: string[] = []
+
+      for (const file of arrayFiles.slice(0, disponibles)) {
+        try {
+          const dataUrl = await compressReportImage(file)
+          fotosComprimidas.push(dataUrl)
+        } catch (errFoto: unknown) {
+          const motivo = errFoto instanceof Error ? errFoto.message : 'Imagen no válida'
+          rechazadas.push(`${file.name}: ${motivo}`)
+        }
       }
 
-      setFotos((prev) => [...prev, ...fotosComprimidas])
+      if (fotosComprimidas.length > 0) {
+        setFotos((prev) => [...prev, ...fotosComprimidas])
+      }
+
+      if (rechazadas.length > 0) {
+        setError(rechazadas.join(' | '))
+      }
     } catch (err) {
       console.error('Error procesando fotos:', err)
-      setError('Hubo un problema al procesar las imágenes. Por favor intenta con fotos más ligeras.')
+      setError('Hubo un problema al procesar las imágenes. Verifica que sean fotos nítidas en JPG, PNG o WebP.')
     } finally {
       setProcesandoFotos(false)
       if (inputFileRef.current) inputFileRef.current.value = ''
@@ -429,7 +401,7 @@ export default function ModalNuevoReporteUso({
                         Haz clic aquí para seleccionar fotografías
                       </span>
                       <span className="text-[10px] text-slate-400">
-                        Formatos JPG, PNG, WebP (se optimizan automáticamente para no saturar tu red)
+                        JPG, PNG o WebP · mínimo 640×420 px y 25 KB · fotos nítidas (se optimizan en alta calidad)
                       </span>
                     </div>
                   )}

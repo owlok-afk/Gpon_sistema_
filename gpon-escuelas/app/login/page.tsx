@@ -195,12 +195,14 @@ export default function LoginPage() {
         }
       `}</style>
 
-      <div className="font-sans antialiased text-slate-800 bg-gradient-custom min-h-screen relative overflow-x-hidden select-none flex flex-col justify-center">
-        <div aria-hidden="true" className="wave-line-1"></div>
-        <div aria-hidden="true" className="wave-line-2"></div>
-        <div aria-hidden="true" className="wave-glow"></div>
+      <div className="font-sans antialiased text-slate-800 bg-gradient-custom min-h-[100dvh] relative overflow-x-hidden select-none flex flex-col justify-center">
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="wave-line-1"></div>
+          <div className="wave-line-2"></div>
+          <div className="wave-glow"></div>
+        </div>
 
-        <main className="min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8 relative z-10">
+        <main className="w-full flex items-center justify-center p-4 sm:p-6 lg:p-8 relative z-10">
           <div className="w-full max-w-[1240px] flex flex-col lg:flex-row items-center lg:items-center justify-between gap-6 lg:gap-10">
 
             {/* LEFT */}

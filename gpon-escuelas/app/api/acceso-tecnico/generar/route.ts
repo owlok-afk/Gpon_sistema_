@@ -103,24 +103,32 @@ export async function POST(request: Request) {
       )
     }
 
-    // Cancelar cualquier código anterior pendiente del ticket para que solo haya 1 código activo
+    // Cancelar cualquier código anterior pendiente del ticket (y pendientes vencidos del plantel)
+    const nowIso = new Date().toISOString()
     await supabaseAdmin
       .from('codigos_acceso_tecnico')
-      .update({ estado: 'cancelado' })
+      .update({ estado: 'cancelado', updated_at: nowIso })
       .eq('ticket_id', ticketId)
       .eq('estado', 'pendiente')
 
+    await supabaseAdmin
+      .from('codigos_acceso_tecnico')
+      .update({ estado: 'expirado', updated_at: nowIso })
+      .eq('institucion_id', institucionId)
+      .eq('estado', 'pendiente')
+      .lte('expira_en', nowIso)
+
     let codigo = generarCodigoAleatorio()
     let intentos = 0
-    while (intentos < 5) {
-      const { data: existente } = await supabaseAdmin
+    while (intentos < 12) {
+      const { data: existentes } = await supabaseAdmin
         .from('codigos_acceso_tecnico')
         .select('id')
         .eq('codigo', codigo)
-        .eq('estado', 'pendiente')
-        .maybeSingle()
+        .in('estado', ['pendiente', 'validado'])
+        .limit(1)
 
-      if (!existente) break
+      if (!existentes || existentes.length === 0) break
       codigo = generarCodigoAleatorio()
       intentos++
     }

@@ -77,6 +77,23 @@ export async function GET(request: Request) {
       return NextResponse.json({ codigo: null, ok: true }, { headers: NO_CACHE_HEADERS })
     }
 
+    const nowIso = new Date().toISOString()
+
+    async function resolverCodigoVigente<
+      T extends { id: number; estado: string; expira_en?: string | null }
+    >(candidato: T | null): Promise<T | null> {
+      if (!candidato) return null
+      if (candidato.estado === 'pendiente' && candidato.expira_en && candidato.expira_en <= nowIso) {
+        await supabaseAdmin
+          .from('codigos_acceso_tecnico')
+          .update({ estado: 'expirado', updated_at: nowIso })
+          .eq('id', candidato.id)
+          .eq('estado', 'pendiente')
+        return null
+      }
+      return candidato
+    }
+
     if (ticketId) {
       let qTicket = supabaseAdmin
         .from('codigos_acceso_tecnico')
@@ -96,7 +113,10 @@ export async function GET(request: Request) {
 
       const { data: dataTicket } = await qTicket
       if (dataTicket && dataTicket.length > 0) {
-        return NextResponse.json({ codigo: dataTicket[0], ok: true }, { headers: NO_CACHE_HEADERS })
+        const vigente = await resolverCodigoVigente(dataTicket[0])
+        if (vigente) {
+          return NextResponse.json({ codigo: vigente, ok: true }, { headers: NO_CACHE_HEADERS })
+        }
       }
     }
 
@@ -117,7 +137,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500, headers: NO_CACHE_HEADERS })
     }
 
-    const codigo = data && data.length > 0 ? data[0] : null
+    const codigo = data && data.length > 0 ? await resolverCodigoVigente(data[0]) : null
 
     return NextResponse.json({ codigo, ok: true }, { headers: NO_CACHE_HEADERS })
   } catch (err: any) {

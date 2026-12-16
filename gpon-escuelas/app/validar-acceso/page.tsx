@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
@@ -25,9 +25,11 @@ import {
 function ValidarAccesoContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const codigoParam = searchParams.get('codigo') || ''
+  const codigoParamRaw = searchParams.get('codigo') || ''
+  const codigoParam = codigoParamRaw.replace(/\D/g, '').slice(0, 6)
 
-  const [codigo, setCodigo] = useState(codigoParam.replace(/\D/g, '').slice(0, 6))
+  const [codigo, setCodigo] = useState(codigoParam)
+  const autoValidadoRef = useRef<string | null>(null)
   const [loadingUser, setLoadingUser] = useState(true)
   const [user, setUser] = useState<any | null>(null)
   const [perfil, setPerfil] = useState<any | null>(null)
@@ -62,8 +64,14 @@ function ValidarAccesoContent() {
 
           setPerfil(prof)
 
-          // Si ya tiene código en URL y es técnico/admin, ejecutar validación automática
-          if (codigoParam && codigoParam.length === 6 && prof && ['tecnico', 'admin'].includes(prof.role)) {
+          // Si ya tiene código en URL y es técnico/admin, ejecutar validación automática una sola vez
+          if (
+            codigoParam.length === 6 &&
+            prof &&
+            ['tecnico', 'admin'].includes(prof.role) &&
+            autoValidadoRef.current !== codigoParam
+          ) {
+            autoValidadoRef.current = codigoParam
             ejecutarValidacion(codigoParam)
           }
         }
