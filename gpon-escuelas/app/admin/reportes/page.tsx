@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import AdminSidebar from '@/components/admin/AdminSidebar'
+import AdminSidebar, { AdminProfileUser } from '@/components/admin/AdminSidebar'
 import AdminHeader from '@/components/admin/AdminHeader'
 import ReporteUsoImpresionModal, { ReporteUsoCompleto } from '@/components/ReporteUsoImpresionModal'
 
@@ -12,31 +12,27 @@ import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
 import {
   faFileAlt,
   faPrint,
-  faCheckCircle,
-  faBuilding,
-  faGraduationCap,
-  faSearch,
-  faFilter,
   faEye,
   faRotate,
-  faCalendarAlt,
   faCamera,
   faFileExcel,
   faChevronLeft,
   faChevronRight,
 } from '@fortawesome/free-solid-svg-icons'
 import { exportarAExcel } from '@/lib/exportExcel'
+import { getMetaEstadoReporte, normalizarEstadoReporte } from '@/lib/reporteHelpers'
 import { useSystemAlert } from '@/components/ui/AlertProvider'
 
 export default function AdminReportesPage() {
   const router = useRouter()
   const { showAlert } = useSystemAlert()
-  const [profile, setProfile] = useState<any>(null)
+  const [profile, setProfile] = useState<AdminProfileUser | null>(null)
   const [reportes, setReportes] = useState<ReporteUsoCompleto[]>([])
   const [loading, setLoading] = useState(true)
   const [busqueda, setBusqueda] = useState('')
   const [filtroCiclo, setFiltroCiclo] = useState<string>('todos')
   const [filtroPeriodo, setFiltroPeriodo] = useState<string>('todos')
+  const [filtroFase, setFiltroFase] = useState<'todos' | 'enviado' | 'en_revision' | 'aprobado' | 'rechazado'>('todos')
   const [reporteSeleccionado, setReporteSeleccionado] = useState<ReporteUsoCompleto | null>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [actualizandoId, setActualizandoId] = useState<number | null>(null)
@@ -81,17 +77,20 @@ export default function AdminReportesPage() {
     }
   }
 
-  async function marcarRevisado(id: number) {
+  async function actualizarFaseRapida(id: number, estado: 'en_revision' | 'aprobado') {
     try {
       setActualizandoId(id)
       const res = await fetch(`/api/reportes-uso/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ estado: 'revisado' }),
+        body: JSON.stringify({ estado }),
       })
-      if (res.ok) {
-        setReportes((prev) =>
-          prev.map((r) => (r.id === id ? { ...r, estado: 'revisado' } : r))
+      const json = await res.json()
+      if (res.ok && json.reporte) {
+        setReportes((prev) => prev.map((r) => (r.id === id ? json.reporte : r)))
+        showAlert(
+          estado === 'en_revision' ? 'Reporte pasado a En revisión (Fase 2).' : 'Reporte aprobado (Fase 3).',
+          'success'
         )
       }
     } catch (err) {
@@ -117,9 +116,12 @@ export default function AdminReportesPage() {
         (filtroPeriodo === 'semestre_1' && r.periodo.includes('Semestre 1')) ||
         (filtroPeriodo === 'semestre_2' && r.periodo.includes('Semestre 2'))
 
-      return matchTexto && matchCiclo && matchPeriodo
+      const fase = normalizarEstadoReporte(r.estado)
+      const matchFase = filtroFase === 'todos' || fase === filtroFase
+
+      return matchTexto && matchCiclo && matchPeriodo && matchFase
     })
-  }, [reportes, busqueda, filtroCiclo, filtroPeriodo])
+  }, [reportes, busqueda, filtroCiclo, filtroPeriodo, filtroFase])
 
   const ciclosDisponibles = Array.from(new Set(reportes.map((r) => r.ciclo_escolar)))
 
@@ -336,21 +338,39 @@ export default function AdminReportesPage() {
                 </button>
               </div>
 
-              {ciclosDisponibles.length > 1 && (
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">Ciclo:</span>
+              {ciclosDisponibles.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
                   <select
-                    value={filtroCiclo}
-                    onChange={(e) => setFiltroCiclo(e.target.value)}
-                    className="px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-200"
+                    value={filtroFase}
+                    onChange={(e) => {
+                      setFiltroFase(e.target.value as 'todos' | 'enviado' | 'en_revision' | 'aprobado' | 'rechazado')
+                      setPaginaActual(1)
+                    }}
+                    className="px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-200"
                   >
-                    <option value="todos">Todos los ciclos</option>
-                    {ciclosDisponibles.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
+                    <option value="todos">Todas las fases</option>
+                    <option value="enviado">1. Enviados</option>
+                    <option value="en_revision">2. En revisión</option>
+                    <option value="aprobado">3. Aprobados</option>
+                    <option value="rechazado">Rechazados</option>
                   </select>
+                  {ciclosDisponibles.length > 1 && (
+                    <select
+                      value={filtroCiclo}
+                      onChange={(e) => {
+                        setFiltroCiclo(e.target.value)
+                        setPaginaActual(1)
+                      }}
+                      className="px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-200"
+                    >
+                      <option value="todos">Todos los ciclos</option>
+                      {ciclosDisponibles.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               )}
             </div>
@@ -434,36 +454,46 @@ export default function AdminReportesPage() {
                             <div className="text-[10px] text-slate-400 truncate">{r.responsable_cargo}</div>
                           </td>
                           <td className="py-3.5 px-4">
-                            <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${
-                                r.estado === 'revisado'
-                                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                                  : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                              }`}
-                            >
-                              {r.estado === 'revisado' ? 'Revisado' : 'Por revisar'}
-                            </span>
+                            {(() => {
+                              const meta = getMetaEstadoReporte(r.estado)
+                              return (
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${meta.badgeClass}`}
+                                >
+                                  {meta.label}
+                                </span>
+                              )
+                            })()}
                           </td>
                           <td className="py-3.5 px-4 text-right whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1.5">
+                              <Link
+                                href={`/admin/reportes/${r.id}`}
+                                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-[#0066cc] dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-[#0066cc]/35 dark:border-blue-800 transition-all inline-flex items-center gap-1"
+                                title="Abrir página de revisión y dictamen"
+                              >
+                                <FontAwesomeIcon icon={faEye} className="text-[10px]" />
+                                Revisar
+                              </Link>
+                              {normalizarEstadoReporte(r.estado) === 'enviado' && (
+                                <button
+                                  type="button"
+                                  onClick={() => actualizarFaseRapida(r.id, 'en_revision')}
+                                  disabled={actualizandoId === r.id}
+                                  className="px-2 py-1 rounded-lg text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/40 border border-sky-200 dark:border-sky-800 transition-all cursor-pointer"
+                                  title="Pasar a Fase 2: En revisión"
+                                >
+                                  {actualizandoId === r.id ? '...' : 'En revisión'}
+                                </button>
+                              )}
                               <button
                                 onClick={() => setReporteSeleccionado(r)}
-                                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200 dark:border-blue-800 transition-all flex items-center gap-1.5"
+                                className="px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all inline-flex items-center gap-1 cursor-pointer"
                                 title="Ver e imprimir cédula oficial"
                               >
                                 <FontAwesomeIcon icon={faPrint} className="text-[10px]" />
-                                Imprimir
+                                Cédula
                               </button>
-                              {r.estado !== 'revisado' && (
-                                <button
-                                  onClick={() => marcarRevisado(r.id)}
-                                  disabled={actualizandoId === r.id}
-                                  className="px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all"
-                                  title="Marcar como revisado por NOC"
-                                >
-                                  {actualizandoId === r.id ? '...' : 'Aprobar'}
-                                </button>
-                              )}
                             </div>
                           </td>
                         </tr>

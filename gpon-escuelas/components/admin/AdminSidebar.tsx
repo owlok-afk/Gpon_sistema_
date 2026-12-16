@@ -14,6 +14,7 @@ import {
   faXmark,
   faArrowRightFromBracket,
   faChartPie,
+  faQrcode,
 } from '@fortawesome/free-solid-svg-icons'
 export type AdminProfileUser = {
   id?: string
@@ -211,6 +212,17 @@ export default function AdminSidebar({
           icon: <FontAwesomeIcon icon={faTicketAlt} className="w-4 h-4 flex-shrink-0" />,
           badge: ticketsCount > 0 ? ticketsCount : null,
         },
+        ...(esTecnico
+          ? [
+              {
+                nombre: 'Validar Pase QR / OTP',
+                href: '/tecnico/validar-acceso',
+                exact: false,
+                icon: <FontAwesomeIcon icon={faQrcode} className="w-4 h-4 flex-shrink-0" />,
+                badge: null,
+              },
+            ]
+          : []),
       ],
     },
     ...(!esTecnico

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
+import { getMetaEstadoReporte, parseObservacionesReporte } from '@/lib/reporteHelpers'
 import {
   faPrint,
   faTimes,
@@ -42,7 +43,8 @@ export type ReporteUsoCompleto = {
   observaciones: string | null
   responsable_nombre: string
   responsable_cargo: string
-  estado: 'borrador' | 'enviado' | 'revisado'
+  estado: 'borrador' | 'enviado' | 'en_revision' | 'aprobado' | 'rechazado' | 'revisado' | 'observado'
+  revisado_por_admin?: boolean
   created_at: string
   institucion?: {
     nombre: string
@@ -89,6 +91,8 @@ export default function ReporteUsoImpresionModal({
   }
 
   const fotosList = Array.isArray(reporte.fotos) ? reporte.fotos : []
+  const { observacionesLimpias, motivoRechazo } = parseObservacionesReporte(reporte.observaciones)
+  const metaEstado = getMetaEstadoReporte(reporte.estado)
 
   return (
     <div className="fixed inset-0 bg-black/60 z-[2500] flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
@@ -178,9 +182,14 @@ export default function ReporteUsoImpresionModal({
                 </div>
               </div>
               <div className="text-right">
-                <span className="inline-block px-2.5 py-1 rounded-md text-[10px] font-mono font-bold bg-blue-50 text-blue-900 border border-blue-200 uppercase">
-                  Folio: REP-{reporte.id.toString().padStart(5, '0')}
-                </span>
+                <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                  <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${metaEstado.badgeClass}`}>
+                    {metaEstado.label}
+                  </span>
+                  <span className="inline-block px-2.5 py-1 rounded-md text-[10px] font-mono font-bold bg-blue-50 text-blue-900 border border-blue-200 uppercase">
+                    Folio: REP-{reporte.id.toString().padStart(5, '0')}
+                  </span>
+                </div>
                 <p className="text-[10px] text-slate-500 mt-1">
                   Fecha: {new Date(reporte.created_at).toLocaleDateString('es-MX', {
                     day: '2-digit',
@@ -332,10 +341,17 @@ export default function ReporteUsoImpresionModal({
                 </div>
               )}
 
-              {reporte.observaciones && (
+              {observacionesLimpias && (
                 <div className="mt-2 text-xs bg-slate-50 p-2.5 rounded-lg border border-slate-200">
                   <span className="text-[10px] font-bold text-slate-500 uppercase block">Observaciones adicionales de la escuela:</span>
-                  <p className="text-slate-700 mt-0.5">{reporte.observaciones}</p>
+                  <p className="text-slate-700 mt-0.5">{observacionesLimpias}</p>
+                </div>
+              )}
+
+              {metaEstado.fase === 'rechazado' && motivoRechazo && (
+                <div className="mt-2 text-xs bg-rose-50 p-2.5 rounded-lg border border-rose-200">
+                  <span className="text-[10px] font-bold text-rose-700 uppercase block">Motivo de rechazo (NOC / Administración):</span>
+                  <p className="text-rose-900 mt-0.5">{motivoRechazo}</p>
                 </div>
               )}
             </div>

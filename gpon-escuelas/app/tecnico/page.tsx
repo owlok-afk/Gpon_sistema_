@@ -9,14 +9,10 @@ import AdminHeader from '@/components/admin/AdminHeader'
 import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
 import {
   faWrench,
-  faTicketAlt,
   faCheckCircle,
   faPlus,
-  faTimes,
-  faCheck,
   faKey,
   faBell,
-  faCamera,
   faMapMarkerAlt,
   faPhone,
   faChevronLeft,
@@ -24,11 +20,7 @@ import {
   faBuilding,
   faMapMarkedAlt,
 } from '@fortawesome/free-solid-svg-icons'
-import ModalValidarAccesoTecnico from '@/components/ModalValidarAccesoTecnico'
-import TicketComentarioContenido from '@/components/TicketComentarioContenido'
-import { compressEvidenceImage } from '@/lib/ticketMedia'
-import { useSystemAlert } from '@/components/ui/AlertProvider'
-import type { Ticket, EstadoTicket, Comentario } from '@/types'
+import type { Ticket } from '@/types'
 
 type Profile = {
   id: string
@@ -50,7 +42,6 @@ type Institucion = {
 
 export default function TecnicoDashboardPage() {
   const router = useRouter()
-  const { showAlert } = useSystemAlert()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [instituciones, setInstituciones] = useState<Record<number, Institucion>>({})
@@ -58,17 +49,6 @@ export default function TecnicoDashboardPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   const [filtroEstado, setFiltroEstado] = useState<'pendientes' | 'en_curso' | 'resueltos' | 'todos'>('pendientes')
-
-  // Modal para actualizar ticket rápido
-  const [ticketSeleccionado, setTicketSeleccionado] = useState<Ticket | null>(null)
-  const [nuevoEstado, setNuevoEstado] = useState<EstadoTicket>('en_proceso')
-  const [nuevoComentario, setNuevoComentario] = useState('')
-  const [fotoEvidencia, setFotoEvidencia] = useState<string | null>(null)
-  const [comprimiendoFoto, setComprimiendoFoto] = useState(false)
-  const [comentariosModal, setComentariosModal] = useState<Comentario[]>([])
-  const [cargandoComentarios, setCargandoComentarios] = useState(false)
-  const [guardando, setGuardando] = useState(false)
-  const [modalValidarAcceso, setModalValidarAcceso] = useState(false)
   const [paginaActual, setPaginaActual] = useState(1)
   const POR_PAGINA = 10
 
@@ -79,18 +59,6 @@ export default function TecnicoDashboardPage() {
     const matchEmail = prof.email ? c.includes(prof.email.toLowerCase()) : false
     return matchNombre || matchEmail
   }
-
-  useEffect(() => {
-    cargarDatos()
-  }, [])
-
-  useEffect(() => {
-    if (ticketSeleccionado || modalValidarAcceso) return
-    const timer = setInterval(() => {
-      cargarDatos(true)
-    }, 12000)
-    return () => clearInterval(timer)
-  }, [ticketSeleccionado, modalValidarAcceso])
 
   async function cargarDatos(silencioso = false) {
     try {
@@ -148,79 +116,21 @@ export default function TecnicoDashboardPage() {
     }
   }
 
-  async function abrirModalActualizar(t: Ticket) {
-    setTicketSeleccionado(t)
-    setNuevoEstado(t.estado === 'abierto' ? 'en_proceso' : t.estado)
-    setNuevoComentario('')
-    setFotoEvidencia(null)
-    setCargandoComentarios(true)
-    try {
-      const { data } = await supabase
-        .from('ticket_comentarios')
-        .select('*')
-        .eq('ticket_id', t.id)
-        .order('created_at', { ascending: true })
-      setComentariosModal((data || []) as Comentario[])
-    } catch {
-      setComentariosModal([])
-    } finally {
-      setCargandoComentarios(false)
-    }
-  }
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void cargarDatos(true)
+    }, 0)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
-  async function manejarFotoEvidencia(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setComprimiendoFoto(true)
-    try {
-      const dataUrl = await compressEvidenceImage(file)
-      setFotoEvidencia(dataUrl)
-    } catch (err: unknown) {
-      showAlert(err instanceof Error ? err.message : 'No se pudo procesar la foto', 'error')
-    } finally {
-      setComprimiendoFoto(false)
-      e.target.value = ''
-    }
-  }
-
-  async function guardarEstadoTicket() {
-    if (!ticketSeleccionado) return
-    setGuardando(true)
-    try {
-      const res = await fetch(`/api/ticket/${ticketSeleccionado.id}/estado`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          estado: nuevoEstado,
-          comentario: nuevoComentario.trim() || undefined,
-          foto: fotoEvidencia,
-        }),
-      })
-
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.error || 'Error al actualizar')
-
-      // Actualizar estado local manteniendo la asignación intacta
-      setTickets((prev) =>
-        prev.map((t) =>
-          t.id === ticketSeleccionado.id
-            ? {
-                ...t,
-                estado: nuevoEstado,
-                resuelto_en: nuevoEstado === 'resuelto' ? new Date().toISOString() : null,
-              }
-            : t
-        )
-      )
-      setFotoEvidencia(null)
-      setTicketSeleccionado(null)
-      showAlert('Estado del ticket actualizado.', 'success')
-    } catch (err: unknown) {
-      showAlert(err instanceof Error ? err.message : 'Error al guardar estado', 'error')
-    } finally {
-      setGuardando(false)
-    }
-  }
+  useEffect(() => {
+    const timer = setInterval(() => {
+      void cargarDatos(true)
+    }, 12000)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Casos asignados pendientes para aviso
   const misCasosPendientes = useMemo(() => {
@@ -321,13 +231,13 @@ export default function TecnicoDashboardPage() {
           searchPlaceholder="Buscar en mis casos por folio, CCT o plantel..."
           actionButton={
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setModalValidarAcceso(true)}
+              <Link
+                href="/tecnico/validar-acceso"
                 className="gpon-btn-outline-emerald"
               >
                 <FontAwesomeIcon icon={faKey} className="text-xs" />
                 <span>Validar Acceso (Código / QR)</span>
-              </button>
+              </Link>
               <Link
                 href="/admin/tickets"
                 className="hidden sm:gpon-btn-outline-blue"
@@ -503,16 +413,16 @@ export default function TecnicoDashboardPage() {
                 {misCasosPendientes.slice(0, 5).map((t) => {
                   const inst = t.institucion_id ? instituciones[t.institucion_id] : null
                   return (
-                    <button
+                    <Link
                       key={t.id}
-                      onClick={() => abrirModalActualizar(t)}
-                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-700 hover:border-blue-400 text-left text-xs transition-all shadow-2xs cursor-pointer flex items-center gap-2"
+                      href={`/tecnico/tickets/${t.id}`}
+                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-700 hover:border-blue-400 text-left text-xs transition-all shadow-2xs flex items-center gap-2"
                     >
                       <span className="font-mono font-bold text-[#0066cc] dark:text-blue-300">{t.folio}</span>
                       <span className="text-slate-700 dark:text-slate-200 font-medium truncate max-w-[180px]">
                         {inst?.nombre || t.titulo}
                       </span>
-                    </button>
+                    </Link>
                   )
                 })}
               </div>
@@ -603,13 +513,12 @@ export default function TecnicoDashboardPage() {
                           ) : (
                             <span className="text-[10px] text-slate-400">Sin coordenadas</span>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => abrirModalActualizar(t)}
+                          <Link
+                            href={`/tecnico/tickets/${t.id}`}
                             className="gpon-btn-outline-blue px-2.5 py-1 text-[11px]"
                           >
                             Actualizar
-                          </button>
+                          </Link>
                         </div>
                       </div>
                     )
@@ -624,9 +533,8 @@ export default function TecnicoDashboardPage() {
                   Centro de Acciones de Campo
                 </h2>
                 <div className="grid grid-cols-1 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setModalValidarAcceso(true)}
+                  <Link
+                    href="/tecnico/validar-acceso"
                     className="gpon-btn-outline-emerald w-full justify-between"
                   >
                     <span className="flex items-center gap-2">
@@ -634,7 +542,7 @@ export default function TecnicoDashboardPage() {
                       Validar Pase QR / OTP
                     </span>
                     <span className="text-[10px] opacity-80">En plantel →</span>
-                  </button>
+                  </Link>
                   <Link
                     href="/admin/mapa"
                     className="gpon-btn-outline-blue w-full justify-between"
@@ -856,13 +764,13 @@ export default function TecnicoDashboardPage() {
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right">
-                            <button
-                              onClick={() => abrirModalActualizar(t)}
-                              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                            <Link
+                              href={`/tecnico/tickets/${t.id}`}
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs inline-flex items-center gap-1.5"
                             >
                               <FontAwesomeIcon icon={faWrench} className="text-[10px]" />
                               <span>Actualizar</span>
-                            </button>
+                            </Link>
                           </td>
                         </tr>
                       )
@@ -916,217 +824,6 @@ export default function TecnicoDashboardPage() {
           <div className="font-mono text-[11px] mt-2 sm:mt-0">Soporte 24/7: 800-4766-NOC</div>
         </footer>
       </div>
-
-      {/* MODAL PARA ACTUALIZAR ESTADO */}
-      {ticketSeleccionado && (
-        <div className="gpon-modal-overlay z-50">
-          <div className="gpon-modal-card max-w-lg animate-in fade-in zoom-in-95 duration-150">
-            <div className="gpon-modal-header">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="gpon-modal-icon">
-                  <FontAwesomeIcon icon={faWrench} className="text-sm" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[11px] font-mono font-bold text-[#0066cc] dark:text-blue-400">
-                    {ticketSeleccionado.folio}
-                  </span>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight truncate">
-                    Actualizar Avance en Campo
-                  </h3>
-                </div>
-              </div>
-              <button
-                onClick={() => setTicketSeleccionado(null)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                aria-label="Cerrar"
-              >
-                <FontAwesomeIcon icon={faTimes} />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4 overflow-y-auto max-h-[80vh]">
-              {/* Ficha resumida del caso */}
-              <div className="gpon-section">
-                <div className="gpon-section-title">Resumen del caso</div>
-                <div className="space-y-1">
-                  <div className="text-xs font-bold text-slate-900 dark:text-white">
-                    {ticketSeleccionado.titulo}
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Plantel: <span className="font-medium text-slate-700 dark:text-slate-200">{ticketSeleccionado.institucion_id ? instituciones[ticketSeleccionado.institucion_id]?.nombre : 'No especificado'}</span>
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Asignado a: <span className="font-semibold text-[#0066cc] dark:text-blue-400">{ticketSeleccionado.cuadrilla || 'Sin asignar'}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Selector visual minimalista de estado */}
-              <div>
-                <label className="gpon-label">
-                  Estado de atención *
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {[
-                    { value: 'en_revision', label: 'En revisión', desc: 'Evaluando falla', dot: 'bg-sky-500' },
-                    { value: 'programado', label: 'Programado', desc: 'Visita agendada', dot: 'bg-indigo-500' },
-                    { value: 'en_camino', label: 'En camino', desc: 'En ruta al plantel', dot: 'bg-blue-500' },
-                    { value: 'en_proceso', label: 'En sitio', desc: 'Trabajando en campo', dot: 'bg-cyan-500' },
-                    { value: 'resuelto', label: 'Resuelto', desc: 'Trabajo terminado', dot: 'bg-emerald-500' },
-                  ].map((opt) => {
-                    const activo = nuevoEstado === opt.value
-                    const esResuelto = opt.value === 'resuelto'
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => setNuevoEstado(opt.value as EstadoTicket)}
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                          esResuelto ? 'sm:col-span-2' : ''
-                        } ${
-                          activo
-                            ? esResuelto
-                              ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 ring-2 ring-emerald-500/15'
-                              : 'border-[#0066cc] bg-blue-50/60 dark:bg-blue-950/30 ring-2 ring-[#0066cc]/15'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800'
-                        }`}
-                      >
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${opt.dot}`} />
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-slate-900 dark:text-white leading-tight">
-                            {opt.label}
-                          </div>
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                            {opt.desc}
-                          </div>
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="gpon-label">
-                  Nota / Bitácora técnica (Opcional)
-                </label>
-                <textarea
-                  value={nuevoComentario}
-                  onChange={(e) => setNuevoComentario(e.target.value)}
-                  rows={3}
-                  placeholder="Ej: Se reemplazó conector SC/APC en roseta y se verificó potencia Rx a -19.4 dBm."
-                  className="gpon-input resize-none"
-                />
-              </div>
-
-              <div>
-                <label className="gpon-label">
-                  Evidencia de reparación <span className="text-[11px] font-normal text-slate-400">(opcional)</span>
-                </label>
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="gpon-btn-outline-blue cursor-pointer">
-                    <FontAwesomeIcon icon={faCamera} className="text-[11px]" />
-                    {comprimiendoFoto ? 'Procesando foto...' : fotoEvidencia ? 'Cambiar foto' : 'Adjuntar evidencia'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={manejarFotoEvidencia}
-                      disabled={comprimiendoFoto || guardando}
-                      className="hidden"
-                    />
-                  </label>
-                  {fotoEvidencia && (
-                    <div className="flex items-center gap-2">
-                      <img
-                        src={fotoEvidencia}
-                        alt="Evidencia técnica"
-                        className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setFotoEvidencia(null)}
-                        className="text-xs text-rose-600 hover:underline cursor-pointer"
-                      >
-                        Quitar
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label className="gpon-label">Historial reciente y evidencia</label>
-                {cargandoComentarios ? (
-                  <p className="text-xs text-slate-400 py-2">Cargando comentarios...</p>
-                ) : comentariosModal.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-2">Sin comentarios registrados aún.</p>
-                ) : (
-                  <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                    {comentariosModal.map((c) => (
-                      <div
-                        key={c.id}
-                        className="rounded-lg p-2.5 text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700"
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-semibold text-slate-700 dark:text-slate-200 capitalize">
-                            {c.autor_rol || 'Usuario'}
-                          </span>
-                          <span className="text-[10px] text-slate-400">
-                            {new Date(c.created_at).toLocaleString('es-MX')}
-                          </span>
-                        </div>
-                        <TicketComentarioContenido contenido={c.contenido} />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setTicketSeleccionado(null)}
-                  className="gpon-btn-secondary"
-                  disabled={guardando}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={guardarEstadoTicket}
-                  disabled={guardando}
-                  className="gpon-btn-primary"
-                >
-                  {guardando ? (
-                    <span>Guardando...</span>
-                  ) : (
-                    <>
-                      <FontAwesomeIcon icon={faCheck} className="text-xs" />
-                      <span>Confirmar Estado</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* MODAL PARA VALIDAR ACCESO TÉCNICO CON CÓDIGO / QR */}
-      {modalValidarAcceso && (
-        <ModalValidarAccesoTecnico
-          onClose={() => {
-            setModalValidarAcceso(false)
-            cargarDatos(true)
-          }}
-          onValidado={(res) => {
-            if (res?.ticket?.id) {
-              setTickets((prev) =>
-                prev.map((t) => (t.id === res.ticket.id ? { ...t, ...res.ticket } : t))
-              )
-            }
-          }}
-        />
-      )}
     </div>
   )
 }

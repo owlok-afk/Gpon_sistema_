@@ -73,9 +73,12 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ reportes: data || [] })
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Error inesperado en GET reportes_uso:', err)
-    return NextResponse.json({ error: err.message || 'Error del servidor' }, { status: 500 })
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Error del servidor' },
+      { status: 500 }
+    )
   }
 }
 
@@ -201,8 +204,11 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ reporte: data, ok: true })
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Error inesperado en POST reportes_uso:', err)
-    return NextResponse.json({ error: err.message || 'Error del servidor' }, { status: 500 })
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Error del servidor' },
+      { status: 500 }
+    )
   }
 }
