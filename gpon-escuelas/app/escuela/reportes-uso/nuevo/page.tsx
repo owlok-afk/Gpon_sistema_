@@ -208,29 +208,30 @@ function NuevoReporteUsoContent() {
         </Link>
       }
     >
-      <div className="flex flex-col gap-1 pb-3 border-b border-slate-200/80">
-        <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-          {corregirIdParam
-            ? `Corregir y Reenviar Reporte REP-${corregirIdParam.padStart(5, '0')}`
-            : 'Nuevo Reporte Semestral de Uso de Internet'}
-        </h1>
-        <p className="text-xs text-slate-500">
-          Una vez enviado pasará por Fase 1 (Enviado) → Fase 2 (En revisión por Admin) → Fase 3 (Aprobado).
-        </p>
-      </div>
-
-      {motivoAnterior && (
-        <div className="max-w-4xl rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-xs text-rose-900 flex items-start gap-2.5">
-          <FontAwesomeIcon icon={faExclamationTriangle} className="text-rose-600 mt-0.5 shrink-0" />
-          <div>
-            <strong className="block">Motivo del rechazo anterior:</strong>
-            <p className="mt-0.5">{motivoAnterior}</p>
-          </div>
+      <div className="w-full max-w-4xl mx-auto flex flex-col gap-6">
+        <div className="flex flex-col gap-1 pb-3 border-b border-slate-200/80">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            {corregirIdParam
+              ? `Corregir y Reenviar Reporte REP-${corregirIdParam.padStart(5, '0')}`
+              : 'Nuevo Reporte Semestral de Uso de Internet'}
+          </h1>
+          <p className="text-xs text-slate-500">
+            Una vez enviado pasará por Fase 1 (Enviado) → Fase 2 (En revisión por Admin) → Fase 3 (Aprobado).
+          </p>
         </div>
-      )}
 
-      <div className="max-w-4xl bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div className="bg-slate-50 border-b border-slate-200 px-6 py-3 flex items-center gap-2 text-xs">
+        {motivoAnterior && (
+          <div className="w-full rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-xs text-rose-900 flex items-start gap-2.5">
+            <FontAwesomeIcon icon={faExclamationTriangle} className="text-rose-600 mt-0.5 shrink-0" />
+            <div>
+              <strong className="block">Motivo del rechazo anterior:</strong>
+              <p className="mt-0.5">{motivoAnterior}</p>
+            </div>
+          </div>
+        )}
+
+        <div className="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div className="bg-slate-50 border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center gap-2 text-xs overflow-x-auto">
           {[
             { num: 1, title: '1. Datos del Periodo' },
             { num: 2, title: '2. Redacción y Evidencias' },
@@ -549,6 +550,7 @@ function NuevoReporteUsoContent() {
             </div>
           </div>
         </form>
+        </div>
       </div>
 
       {fotoZoom && (

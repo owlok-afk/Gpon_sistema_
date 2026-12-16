@@ -154,7 +154,7 @@ export default function AdminReporteDetallePage() {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full">
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full min-w-0">
         <AdminHeader
           profile={profile}
           onToggleMobileMenu={() => setMobileMenuOpen(true)}
@@ -176,7 +176,7 @@ export default function AdminReporteDetallePage() {
           }
         />
 
-        <main className="p-4 md:p-8 max-w-6xl w-full mx-auto flex flex-col gap-6">
+        <main className="p-4 md:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6 flex-1">
           {/* Encabezado */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800">
             <div className="flex flex-col gap-1">

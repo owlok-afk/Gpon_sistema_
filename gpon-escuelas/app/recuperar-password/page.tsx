@@ -41,8 +41,8 @@ export default function RecuperarPasswordPage() {
         'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña. Revisa también la carpeta de spam.'
       )
       setEmail('')
-    } catch (err: any) {
-      setError(err.message || 'No se pudo enviar el correo de recuperación.')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'No se pudo enviar el correo de recuperación.')
     } finally {
       setLoading(false)
     }
@@ -79,12 +79,14 @@ export default function RecuperarPasswordPage() {
         }
       `}</style>
 
-      <div className="font-sans antialiased text-slate-800 bg-gradient-custom min-h-screen relative overflow-x-hidden select-none">
-        <div aria-hidden="true" className="wave-line-1"></div>
-        <div aria-hidden="true" className="wave-line-2"></div>
-        <div aria-hidden="true" className="wave-glow"></div>
+      <div className="font-sans antialiased text-slate-800 bg-gradient-custom min-h-[100dvh] relative overflow-x-hidden select-none flex flex-col justify-center">
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="wave-line-1"></div>
+          <div className="wave-line-2"></div>
+          <div className="wave-glow"></div>
+        </div>
 
-        <main className="min-h-screen flex items-center justify-center p-4 md:p-8 relative z-10">
+        <main className="w-full flex items-center justify-center p-4 md:p-8 relative z-10">
           <div className="w-full max-w-md">
             <div className="bg-white rounded-[26px] shadow-2xl overflow-hidden border border-white/20">
               <div className="px-8 sm:px-10 pt-10 pb-10">

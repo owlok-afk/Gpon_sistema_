@@ -221,7 +221,7 @@ export default function TecnicoDashboardPage() {
       />
 
       {/* CONTENEDOR PRINCIPAL */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full">
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full min-w-0">
         {/* HEADER UNIFICADO */}
         <AdminHeader
           profile={profile}
@@ -240,7 +240,7 @@ export default function TecnicoDashboardPage() {
               </Link>
               <Link
                 href="/admin/tickets"
-                className="hidden sm:gpon-btn-outline-blue"
+                className="gpon-btn-outline-blue hidden sm:inline-flex"
               >
                 <FontAwesomeIcon icon={faPlus} className="text-xs" />
                 <span>Mis Tickets y Reportes</span>

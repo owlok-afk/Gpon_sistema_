@@ -104,23 +104,24 @@ export default function EscuelaReportarPage() {
         </Link>
       }
     >
-      <div className="flex flex-col gap-1 pb-3 border-b border-slate-200/80">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
-            <FontAwesomeIcon icon={faExclamationTriangle} className="text-sm" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              Reportar Falla de Conectividad
-            </h1>
-            <p className="text-xs text-slate-500">
-              Se generará un folio único para seguimiento del NOC y asignación de cuadrilla.
-            </p>
+      <div className="w-full max-w-3xl mx-auto flex flex-col gap-6">
+        <div className="flex flex-col gap-1 pb-3 border-b border-slate-200/80">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+              <FontAwesomeIcon icon={faExclamationTriangle} className="text-sm" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+                Reportar Falla de Conectividad
+              </h1>
+              <p className="text-xs text-slate-500">
+                Se generará un folio único para seguimiento del NOC y asignación de cuadrilla.
+              </p>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="max-w-3xl w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+        <div className="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
         <form onSubmit={submit} className="space-y-5">
           {error && <div className="gpon-alert-error">{error}</div>}
 
@@ -253,6 +254,7 @@ export default function EscuelaReportarPage() {
             </button>
           </div>
         </form>
+        </div>
       </div>
     </EscuelaShell>
   )

@@ -388,7 +388,7 @@ function InstitucionesContent() {
       />
 
       {/* CONTENEDOR PRINCIPAL */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full">
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full min-w-0">
         {/* HEADER UNIFICADO */}
         <AdminHeader
           profile={profile}

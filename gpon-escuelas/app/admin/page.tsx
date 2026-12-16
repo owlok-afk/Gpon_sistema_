@@ -294,14 +294,14 @@ export default function AdminDashboard() {
       />
 
       {/* MAIN */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full min-w-0">
         <AdminHeader
           profile={profile}
           onToggleMobileMenu={() => setMobileOpen(true)}
           actionButton={
             <Link
               href="/admin/instituciones?nueva=1"
-              className="hidden sm:gpon-btn-outline-blue"
+              className="gpon-btn-outline-blue hidden sm:inline-flex"
             >
               + Añadir Nueva Escuela
             </Link>

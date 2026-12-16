@@ -3,8 +3,8 @@
 @theme inline {
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo,
-    monospace;
+  --font-mono: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
 
   --color-brand-dark: #08296c;
   --color-brand-blue: #0948a4;
@@ -24,8 +24,22 @@ html,
 body {
   height: 100%;
   font-family: var(--font-sans);
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+input,
+select,
+textarea,
+button,
+code,
+pre {
+  font-family: inherit;
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Modo oscuro global */
@@ -100,22 +114,22 @@ html.dark .leaflet-container {
     @apply w-full px-3.5 py-2.5 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200/90 dark:border-slate-700/80 border-b-[1.5px] border-b-slate-300 dark:border-b-slate-600 rounded-xl text-xs sm:text-[13px] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all duration-150 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[#0066cc] focus:border-b-[#0066cc] focus:ring-3 focus:ring-[#0066cc]/10;
   }
   .gpon-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 active:scale-[0.99] transition-all shadow-xs disabled:opacity-50 disabled:pointer-events-none cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#0066cc] hover:bg-blue-700 active:scale-[0.99] transition-all shadow-xs disabled:opacity-50 disabled:pointer-events-none cursor-pointer;
   }
   .gpon-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:border-slate-300 active:scale-[0.99] transition-all cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:border-slate-300 active:scale-[0.99] transition-all cursor-pointer;
   }
   .gpon-btn-outline-blue {
-    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-[#0066cc]/45 dark:border-blue-500/60 bg-blue-50/45 dark:bg-blue-950/35 text-[#0066cc] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:border-[#0066cc] active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer;
+    @apply inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold border border-[#0066cc]/45 dark:border-blue-500/60 bg-blue-50/45 dark:bg-blue-950/35 text-[#0066cc] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:border-[#0066cc] active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer;
   }
   .gpon-btn-outline-emerald {
-    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50/45 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:border-emerald-400 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer;
+    @apply inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold border border-emerald-300 dark:border-emerald-700/80 bg-emerald-50/45 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:border-emerald-400 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer;
   }
   .gpon-btn-outline-amber {
-    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-amber-300 dark:border-amber-700/80 bg-amber-50/50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/60 hover:border-amber-400 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer;
+    @apply inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold border border-amber-300 dark:border-amber-700/80 bg-amber-50/50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/60 hover:border-amber-400 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer;
   }
   .gpon-btn-outline-danger {
-    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-rose-300 dark:border-rose-700/80 bg-rose-50/45 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:border-rose-400 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer;
+    @apply inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold border border-rose-300 dark:border-rose-700/80 bg-rose-50/45 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:border-rose-400 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer;
   }
   .gpon-alert-error {
     @apply p-3 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/90 dark:border-rose-800/80 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-start gap-2;

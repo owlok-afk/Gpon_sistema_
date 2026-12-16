@@ -68,23 +68,24 @@ export default function EscuelaCuentaPage() {
         </Link>
       }
     >
-      <div className="flex flex-col gap-1 pb-3 border-b border-slate-200/80">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 border border-[#0066cc]/20 text-[#0066cc] flex items-center justify-center shrink-0">
-            <FontAwesomeIcon icon={faLock} className="text-sm" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              Mi Cuenta y Seguridad
-            </h1>
-            <p className="text-xs text-slate-500">
-              Consulta los datos de tu sesión y actualiza tu contraseña de acceso.
-            </p>
+      <div className="w-full max-w-4xl mx-auto flex flex-col gap-6">
+        <div className="flex flex-col gap-1 pb-3 border-b border-slate-200/80">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 border border-[#0066cc]/20 text-[#0066cc] flex items-center justify-center shrink-0">
+              <FontAwesomeIcon icon={faLock} className="text-sm" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+                Mi Cuenta y Seguridad
+              </h1>
+              <p className="text-xs text-slate-500">
+                Consulta los datos de tu sesión y actualiza tu contraseña de acceso.
+              </p>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
         <section className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
           <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <FontAwesomeIcon icon={faUser} className="text-[#0066cc]" />
@@ -159,6 +160,7 @@ export default function EscuelaCuentaPage() {
             </div>
           </form>
         </section>
+        </div>
       </div>
     </EscuelaShell>
   )

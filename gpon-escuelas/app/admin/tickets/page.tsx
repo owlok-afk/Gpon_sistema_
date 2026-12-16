@@ -1105,7 +1105,7 @@ export default function AdminTickets() {
       />
 
       {/* MAIN */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full">
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full min-w-0">
         <AdminHeader
           profile={profile}
           onToggleMobileMenu={() => setMobileMenuOpen(true)}

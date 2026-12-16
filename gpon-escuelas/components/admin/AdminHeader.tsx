@@ -42,9 +42,10 @@ export default function AdminHeader({
     .toUpperCase()
 
   return (
-    <header className="h-16 px-4 md:px-8 sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
+    <>
+      <header className="min-h-16 h-auto px-3 sm:px-6 md:px-8 py-2 sm:py-0 sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2 sm:gap-3">
       {/* IZQUIERDA: Botón móvil + Buscador / Breadcrumbs */}
-      <div className="flex items-center gap-3 w-full max-w-md">
+      <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-md">
         {onToggleMobileMenu && (
           <button
             onClick={onToggleMobileMenu}
@@ -76,9 +77,9 @@ export default function AdminHeader({
       </div>
 
       {/* DERECHA: Botón de acción + Modo oscuro + Perfil */}
-      <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 flex-shrink-0">
         {actionButton && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {actionButton}
           </div>
         )}
@@ -118,6 +119,7 @@ export default function AdminHeader({
           </div>
         </button>
       </div>
+      </header>
 
       {modalMiCuenta && (
         <ModalCambiarPassword
@@ -127,6 +129,6 @@ export default function AdminHeader({
           onClose={() => setModalMiCuenta(false)}
         />
       )}
-    </header>
+    </>
   )
 }

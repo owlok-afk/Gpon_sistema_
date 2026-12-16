@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
 import { FontAwesomeIcon } from '@/components/ui/OutlineIcons'
 import {
@@ -60,8 +61,8 @@ export default function ModalCambiarPassword({
     }
   }
 
-  return (
-    <div className="gpon-modal-overlay z-[2300]" onClick={onClose}>
+  const contenidoModal = (
+    <div className="gpon-modal-overlay z-[3500]" onClick={onClose}>
       <div
         className="gpon-modal-card max-w-md animate-in fade-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
@@ -171,4 +172,10 @@ export default function ModalCambiarPassword({
       </div>
     </div>
   )
+
+  if (typeof document !== 'undefined') {
+    return createPortal(contenidoModal, document.body)
+  }
+
+  return contenidoModal
 }

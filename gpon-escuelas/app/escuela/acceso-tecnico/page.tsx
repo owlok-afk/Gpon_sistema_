@@ -235,7 +235,7 @@ function AccesoTecnicoContent() {
       </div>
 
       {!ticketObjetivo ? (
-        <div className="max-w-xl bg-white rounded-2xl border border-slate-200/80 shadow-sm p-8 text-center space-y-4">
+        <div className="w-full max-w-xl mx-auto bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 text-center space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto text-xl">
             <FontAwesomeIcon icon={faQrcode} />
           </div>
@@ -391,12 +391,12 @@ function AccesoTecnicoContent() {
                   <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-2">
                     Código de Entrada (OTP)
                   </span>
-                  <div className="flex items-center justify-center gap-2">
+                  <div className="flex items-center justify-center gap-1.5 sm:gap-2">
                     {codigoStr.split('').map((digito, i) => (
                       <div
                         key={i}
-                        className={`w-11 h-14 rounded-xl flex items-center justify-center text-2xl font-black font-mono border-2 shadow-xs ${
-                          i === 3 ? 'ml-2' : ''
+                        className={`w-9 h-12 sm:w-11 sm:h-14 rounded-xl flex items-center justify-center text-xl sm:text-2xl font-black font-mono border-2 shadow-xs ${
+                          i === 3 ? 'ml-1.5 sm:ml-2' : ''
                         } bg-blue-50/70 border-[#0066cc]/60 text-blue-950`}
                       >
                         {digito}

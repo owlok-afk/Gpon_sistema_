@@ -177,7 +177,7 @@ export default function TecnicoTicketDetallePage() {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full">
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full min-w-0">
         <AdminHeader
           profile={profile}
           onToggleMobileMenu={() => setMobileMenuOpen(true)}
@@ -195,7 +195,7 @@ export default function TecnicoTicketDetallePage() {
           }
         />
 
-        <main className="p-4 md:p-8 max-w-6xl w-full mx-auto flex flex-col gap-6 flex-1">
+        <main className="p-4 md:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6 flex-1">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-slate-800">
             <div className="flex items-center gap-3 flex-wrap">
               <span className="font-mono font-bold text-sm px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950 text-[#0066cc] dark:text-blue-300 border border-blue-200 dark:border-blue-800">

@@ -109,7 +109,7 @@ function ValidarAccesoTecnicoContent() {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full">
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full min-w-0">
         <AdminHeader
           profile={profile}
           onToggleMobileMenu={() => setMobileMenuOpen(true)}
@@ -121,7 +121,8 @@ function ValidarAccesoTecnicoContent() {
           }
         />
 
-        <main className="p-4 md:p-8 max-w-4xl w-full mx-auto flex flex-col gap-6 flex-1">
+        <main className="p-4 md:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6 flex-1">
+          <div className="w-full max-w-4xl mx-auto flex flex-col gap-6">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800">
             <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
               <FontAwesomeIcon icon={faQrcode} className="text-sm" />
@@ -287,6 +288,7 @@ function ValidarAccesoTecnicoContent() {
                 </li>
               </ol>
             </div>
+          </div>
           </div>
         </main>
       </div>
